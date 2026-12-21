@@ -29,7 +29,7 @@ Source of truth, in this order:
 - AI: Groq through a small provider interface (`src/ai/provider.ts`) so a second provider can be added later. Never call the SDK directly from routes.
 - Web: React + Vite + TypeScript, Tailwind CSS, Radix primitives (shadcn only as unstyled primitives, restyled to DESIGN.md), Zustand, TanStack Query, Motion, Recharts, Lucide
 - Tests: Vitest + Supertest (server), Playwright (a few e2e), plus a standalone WebSocket load script
-- Deploy: Railway. A single service runs Express and serves the built web app (same origin, so no CORS pain for WS). Railway Postgres and Railway Redis.
+- Deploy (**everything must stay on free tiers**, see PLAN.md §11): Render free web service in Singapore runs Express + WS + simulator and also serves the built web app (same origin, this is the graded live link). Supabase free Postgres (Singapore), Redis Cloud free (optional; the app runs single-instance without Redis). Optional Vercel mirror of the frontend. Free LLMs only: Groq free tier with Gemini free tier as fallback.
 
 ## Required contract (graders' tests call these — never change shapes)
 - `GET /api/health` → `{ "status": "ok" }`

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krikbuzz Live — design preview</title>
+<!-- Preview only. The real app self-hosts these fonts via Fontsource. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Tokens: Floodlit (dark) ---------- */
+  :root, [data-theme="dark"] {
+    --bg: #0B1220; --surface: #131B2C; --line: #22304A;
+    --text: #EDF1F7; --muted: #8B96AA;
+    --live: #2BD47D; --boundary: #F5B83D; --wicket: #FF5A4E;
+    --on-signal: #0B1220;
+    color-scheme: dark;
+  }
+  /* ---------- Tokens: Day match (light) ---------- */
+  [data-theme="light"] {
+    --bg: #F4EEE2; --surface: #FBF8F1; --line: #DDD3C1;
+    --text: #1A1712; --muted: #5F584C;
+    --live: #0B7A43; --boundary: #8F5600; --wicket: #B3261E;
+    --on-signal: #FBF8F1;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    [data-theme="system"] {
+      --bg: #F4EEE2; --surface: #FBF8F1; --line: #DDD3C1;
+      --text: #1A1712; --muted: #5F584C;
+      --live: #0B7A43; --boundary: #8F5600; --wicket: #B3261E;
+      --on-signal: #FBF8F1;
+      color-scheme: light;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 400 15px/1.5 "Instrument Sans", system-ui, sans-serif;
+    transition: background-color .2s, color .2s;
+  }
+  .display { font-family: "Big Shoulders Display", system-ui, sans-serif; }
+  .mono { font-family: "Martian Mono", ui-monospace, monospace; font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  :focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+
+  .stage { display: flex; gap: 48px; flex-wrap: wrap; justify-content: center; padding: 32px 16px; }
+  .phone { width: 390px; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); position: relative; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .wordmark { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; letter-spacing: .02em; }
+  .theme { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .theme button { background: none; border: 0; color: var(--muted); font: 600 12px "Instrument Sans", system-ui, sans-serif; padding: 6px 10px; min-height: 32px; cursor: pointer; }
+  .theme button[aria-pressed="true"] { color: var(--text); background: var(--surface); }
+
+  /* Scoreboard */
+  .score { padding: 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .row1 { display: flex; align-items: baseline; justify-content: space-between; }
+  .team { display: flex; align-items: baseline; gap: 10px; }
+  .team .code { font-size: 22px; font-weight: 700; border-left: 3px solid #7A8FB8; padding-left: 8px; }
+  .team .runs { font-size: 56px; font-weight: 800; line-height: 1; }
+  .ov { color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font: 600 12px "Instrument Sans", system-ui, sans-serif; letter-spacing: .08em; color: var(--live); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+  .row2 { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .row2 b { color: var(--text); font-weight: 600; }
+  .players { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 12px; font-size: 14px; }
+  .players .r { text-align: right; }
+  .players .on::after { content: "*"; color: var(--live); }
+
+  /* Over strip — the signature */
+  .strip { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .pip { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); font: 600 13px "Instrument Sans", system-ui, sans-serif; }
+  .pip.b4 { border-color: var(--boundary); color: var(--boundary); }
+  .pip.b6 { background: var(--boundary); border-color: var(--boundary); color: var(--on-signal); }
+  .pip.w  { background: var(--wicket); border-color: var(--wicket); color: var(--on-signal); }
+  .pip.x  { font-size: 10px; color: var(--muted); }
+  .pip.next { border-style: dashed; color: var(--muted); }
+
+  /* Feed */
+  .feed { list-style: none; padding: 0 16px 88px; }
+  .feed li { display: grid; grid-template-columns: 44px 28px 1fr; gap: 10px; align-items: start; padding: 12px 0 12px 10px; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; }
+  .feed li.is-w { border-left-color: var(--wicket); }
+  .feed li.is-b { border-left-color: var(--boundary); }
+  .feed .mono { color: var(--muted); padding-top: 3px; }
+  .feed .pip { width: 26px; height: 26px; font-size: 12px; }
+  .feed p { font-size: 15px; }
+  .section-h { font-size: 22px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; padding: 20px 16px 4px; }
+
+  /* Predict block */
+  .predict { margin: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .predict h3 { font-size: 22px; font-weight: 700; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .seg button { min-height: 56px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 700 20px "Big Shoulders Display", system-ui, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--live); color: var(--on-signal); border-color: var(--live); }
+  .chip { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+  /* Bottom tab bar */
+  .tabs { position: absolute; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--bg); }
+  .tabs a { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; min-height: 56px; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; border-top: 2px solid transparent; }
+  .tabs a[aria-current="page"] { color: var(--text); border-top-color: var(--live); }
+  .tabs svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+
+  .notes { max-width: 420px; font-size: 14px; }
+  .notes h2 { font-size: 26px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .notes dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin-top: 12px; }
+  .notes dt { color: var(--muted); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; border: 1px solid var(--line); }
+
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } body { transition: none; } }
+</style>
+</head>
+<body>
+<main class="stage">
+  <section class="phone" aria-label="Mobile live view">
+    <header class="topbar">
+      <div class="wordmark display">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 3.5c2.5 5 2.5 12 0 17M16 3.5c-2.5 5-2.5 12 0 17" fill="none" stroke="var(--wicket)" stroke-width="1.5" stroke-dasharray="2 2"/></svg>
+        KRIKBUZZ
+      </div>
+      <div class="theme" role="group" aria-label="Theme">
+        <button data-t="system" aria-pressed="true">Auto</button>
+        <button data-t="light" aria-pressed="false">Day</button>
+        <button data-t="dark" aria-pressed="false">Night</button>
+      </div>
+    </header>
+
+    <div class="score">
+      <div class="row1">
+        <div class="team display"><span class="code">MUM</span><span class="runs num">154/3</span></div>
+        <div style="text-align:right">
+          <div class="pill"><span class="dot"></span>LIVE</div>
+          <div class="ov num">16.2 ov</div>
+        </div>
+      </div>
+      <div class="row2 num">CRR <b>9.43</b> · Target <b>181</b> · Need <b>27</b> off <b>22</b></div>
+      <div class="players num">
+        <span class="on">R. Kashyap 45 (31)</span><span class="r">A. Bedi 12 (9)</span>
+        <span style="color:var(--muted)">Bowling: T. Nair</span><span class="r" style="color:var(--muted)">2.2-0-19-1</span>
+      </div>
+      <div class="strip" aria-label="Over 17 so far: four, wicket">
+        <span class="label" style="margin-right:4px">Ov 17</span>
+        <span class="pip b4">4</span><span class="pip w">W</span>
+        <span class="pip next" aria-hidden="true"></span><span class="pip next" aria-hidden="true"></span><span class="pip next" aria-hidden="true"></span><span class="pip next" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="predict">
+      <p class="label">Predict</p>
+      <h3 class="display">Over 18 — how many runs?</h3>
+      <div class="seg" role="group" aria-label="Runs bucket for over 18">
+        <button aria-pressed="false">0–5</button><button aria-pressed="true">6–10</button><button aria-pressed="false">11+</button>
+      </div>
+      <span class="chip">Locked in: 6–10 · locks when 17.1 is bowled</span>
+    </div>
+
+    <h2 class="section-h display">Ball by ball</h2>
+    <ol class="feed">
+      <li class="is-w"><span class="mono num">16.2</span><span class="pip w">W</span><p>Nair to Mehra, OUT, bowled! Mehra goes and it's 154/3.</p></li>
+      <li class="is-b"><span class="mono num">16.1</span><span class="pip b4">4</span><p>Nair to Mehra, FOUR. 154/2 after 16.1.</p></li>
+      <li><span class="mono num">15.6</span><span class="pip">1</span><p>Dutta to Kashyap, a single to keep strike. 150/2.</p></li>
+      <li><span class="mono num">15.5</span><span class="pip x">wd</span><p>Dutta to Kashyap, wide down the leg side. One extra.</p></li>
+    </ol>
+
+    <nav class="tabs" aria-label="Match sections">
+      <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0"/></svg>Live</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg>Scorecard</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Predict</a>
+      <a href="#"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</a>
+      <a href="#"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Ask</a>
+    </nav>
+  </section>
+
+  <aside class="notes">
+    <h2 class="display">Floodlit · Day match</h2>
+    <p>One layout, two lights. "Auto" follows the phone's setting; Day and Night override it and the choice is remembered. Sample names and numbers are placeholders for this preview only.</p>
+    <dl class="num">
+      <dt>Display</dt><dd>Big Shoulders Display 600–800</dd>
+      <dt>Body</dt><dd>Instrument Sans 400–600</dd>
+      <dt>Notation</dt><dd><span class="mono">16.2</span> Martian Mono</dd>
+      <dt>Live</dt><dd><span class="sw" style="background:var(--live)"></span>connected, correct pick, primary</dd>
+      <dt>Boundary</dt><dd><span class="sw" style="background:var(--boundary)"></span>4s and 6s only</dd>
+      <dt>Wicket</dt><dd><span class="sw" style="background:var(--wicket)"></span>W, errors, blocked chat</dd>
+    </dl>
+  </aside>
+</main>
+<script>
+  const root = document.documentElement;
+  const saved = localStorage.getItem('kb-theme') || 'system';
+  const apply = t => {
+    root.dataset.theme = t;
+    document.querySelectorAll('.theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+  };
+  apply(saved);
+  document.querySelectorAll('.theme button').forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem('kb-theme', b.dataset.t); apply(b.dataset.t);
+  }));
+</script>
+</body>
+</html>

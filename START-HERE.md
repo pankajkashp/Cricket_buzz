@@ -49,11 +49,11 @@ Peeche reh jao to cut order ye hai: voice → push → G2 → G1. M1–M7 kabhi 
 
 ## Zaroori accounts / keys
 - GitHub repo
-- Railway Hobby plan (taaki server kabhi na soye)
+- Render, Supabase, Redis Cloud, cron-job.org, Vercel (sab free) + Groq aur Gemini ki free keys
 - Groq API key (console.groq.com). Apni rate limits console mein check karo.
 - VAPID keys sirf Phase 10 mein chahiye (`npx web-push generate-vapid-keys`)
 
-Keys hamesha `.env` (local) ya Railway Variables mein daalo. Chat mein kabhi mat daalo.
+Keys hamesha `.env` (local) ya Render Environment mein daalo. Chat mein kabhi mat daalo.
 
 ## Security doc
 Apna security doc `docs/SECURITY.md` naam se save karo aur `prompts/S-apply-security-doc.md` chalao. Phase 01 ke baad kabhi bhi chala sakte ho. Phase 11 mein ye doc final review checklist banega.

@@ -27,6 +27,7 @@ Self-host the fonts via Fontsource (no Google Fonts request, which helps the sub
 | Display / numbers | **Big Shoulders Display** (600–800) | score `154/3`, over `16.2`, section titles, team short names |
 | Body / UI | **Instrument Sans** (400/500/600) | commentary, chat, labels, buttons |
 | Data | Instrument Sans with `font-variant-numeric: tabular-nums` | scorecards, leaderboard, rates |
+| Notation | **Martian Mono** (400/500), 12 px | only the `over.ball` column (`16.2`) and seq numbers, like a scorer writing in the margin |
 
 Type scale (mobile → desktop):
 
@@ -64,7 +65,30 @@ Rules:
 - Team identity uses only the team's 3-letter code and a thin 3 px side bar in a desaturated team tint (defined in the seed data). The tint is never used as a fill.
 - No other colours. If something needs emphasis, use weight or size.
 
-Light theme: not needed. A dark theme only is a deliberate choice ("floodlit") — say so in the README.
+### Two themes: Floodlit (dark) and Day match (light)
+One layout, two lights. The token **names** above stay the same; only the values swap. Components never use raw hex, only tokens.
+
+| Token | Floodlit (dark) | Day match (light) | Light contrast on bg / surface |
+|---|---|---|---|
+| `--night` (bg) | `#0B1220` | `#F4EEE2` (scorebook paper) | — |
+| `--surface` | `#131B2C` | `#FBF8F1` | — |
+| `--line` | `#22304A` | `#DDD3C1` | decorative |
+| `--chalk` (text) | `#EDF1F7` | `#1A1712` (ink) | 15.5 / 16.8 : 1 |
+| `--chalk-muted` | `#8B96AA` | `#5F584C` | 6.1 / 6.6 : 1 |
+| `--live` | `#2BD47D` | `#0B7A43` | 4.7 / 5.1 : 1 |
+| `--boundary` | `#F5B83D` | `#8F5600` | 5.2 / 5.7 : 1 |
+| `--wicket` | `#FF5A4E` | `#B3261E` | 5.7 / 6.2 : 1 |
+| `--on-signal` (text on a filled signal) | `#0B1220` | `#FBF8F1` | ≥ 5.1 : 1 |
+
+All pairs were computed with the WCAG formula and pass AA for normal text.
+
+Theme rules:
+- Default is **Auto**: follow `prefers-color-scheme`. A 3-way control (Auto · Day · Night) in the top bar / profile overrides it; the choice is saved in `localStorage` (`kb-theme`).
+- Set `data-theme` on `<html>` from an inline script in `index.html` **before first paint**, so there is no flash of the wrong theme.
+- `color-scheme` is set per theme so form controls and scrollbars match.
+- `<meta name="theme-color">` has two entries with `media="(prefers-color-scheme: …)"`, and is updated by JS when the user overrides.
+- Theme change cross-fades background/text in 200 ms (instant under reduced motion).
+- Reference implementation of both themes: `docs/design-preview.html`.
 
 ---
 
@@ -170,7 +194,7 @@ Rules:
   - initial JS ≤ 200 kB gzip; code-split the Scorecard charts and Ask voice
   - LCP < 2 s on mid-range 4G (Lighthouse mobile)
 - **Meta:**
-  - real meta tags: title, description, theme-color `#0B1220`, OG image (a static PNG of the wordmark + over strip)
+  - real meta tags: title, description, theme-color per scheme (`#0B1220` dark, `#F4EEE2` light), OG image (a static PNG of the wordmark + over strip)
   - a manifest
   - `lang="en"`
 - **Targets:** Lighthouse mobile — Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95.

@@ -34,14 +34,14 @@ See `CLAUDE.md`. Key reasons, for the walkthrough:
 - **Postgres + Prisma.** Ball order (`UNIQUE(matchId, seq)`), one-prediction-per-over (`UNIQUE(userId, gameId, innings, over)`) and "save ball + update score atomically" are all relational guarantees. Postgres gives them natively.
 - **Native `ws` over Socket.IO.** The contract is a plain WebSocket URL, and graders will connect with a plain client. Socket.IO needs its own client protocol, so a plain client could not talk to it.
 - **Redis.** Used for pub/sub (G1), the shared sliding-window chat limiter, and the simulator leader lock.
-- **Single Railway service serving API + WS + static web.** One origin means no CORS problems and `wss://same-host/ws` just works.
+- **Single Render service serving API + WS + static web.** One origin means no CORS problems and `wss://same-host/ws` just works.
 
 ---
 
 ## 3. System architecture
 
 ```
-                ┌──────────────────────── Railway ────────────────────────┐
+                ┌──────────────────────── Render ─────────────────────────┐
  Browser (PWA)  │  Node instance A                 Node instance B (G1)   │
  ─ React app ───┼─▶ Express API  ─┐               Express API             │
  ─ WebSocket ───┼─▶ WS hub        │               WS hub                  │
@@ -254,31 +254,39 @@ Tests:
 
 ---
 
-## 11. Deployment (Railway)
-- One project with:
-  - service `krikbuzz` (Dockerfile or Nixpacks)
-  - Postgres plugin
-  - Redis plugin
-- Build: `npm ci && npm run build` (builds web into `apps/web/dist`; the server serves it statically).
-- Release/start: `prisma migrate deploy && node prisma seed (idempotent) && node dist/src/index.js`.
-- Env vars:
-  - `DATABASE_URL`
-  - `REDIS_URL`
-  - `JWT_SECRET`
-  - `GROQ_API_KEY`
-  - `GROQ_MODEL_FAST`
-  - `GROQ_MODEL_SMART`
-  - `ADMIN_EMAIL`
-  - `ADMIN_PASSWORD`
-  - `CORS_ORIGINS`
-  - `PUBLIC_URL`
-  - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
-  - `SIMULATOR_INTERVAL_MS=2500`
-- The health check path is `/api/health`.
-- **Deploy early (Day 2)** and keep it running. The graders test the live link, so every later phase must be redeployed and smoke-tested.
-- G1: 2 replicas. Only the Redis-lock leader runs the simulator and AI worker. Check that replicas are available on your Railway plan.
+## 11. Deployment (free tiers only, tuned for speed)
+Budget is zero. Everything below is a free tier, and the speed choices are listed with the reason for each.
 
----
+### Where each piece runs
+| Piece | Host (free) | Region | Why |
+|---|---|---|---|
+| API + WS hub + simulator + AI worker + built web app | **Render free web service** (Docker) | Singapore | persistent Node process with WebSockets; Singapore is the closest free region to India |
+| Postgres | **Supabase free** | Singapore (ap-southeast-1) | same region as Render, so each per-ball transaction is a few ms; 500 MB is plenty for a week of balls |
+| Redis | **Redis Cloud free** (30 MB, no command cap) | nearest AP region | pub/sub, chat limiter, leader lock. Optional: without `REDIS_URL` the app uses an in-process bus and limiter |
+| Keep-alive | **cron-job.org** hitting `/api/health` every 10 min | — | Render free sleeps after 15 min without inbound traffic; the simulator makes none. One always-on service uses ~720 of the 750 free hours |
+| Frontend mirror (optional) | **Vercel** | edge CDN | fast showcase URL; talks to the Render API/WS cross-origin |
+| LLM | **Groq free** → **Gemini free** fallback → template | — | no paid tier |
+
+**The graded live link is the Render URL**, because Vercel cannot proxy WebSockets and the graders open `wss://<link>/ws` on the same host as `/api`.
+
+### Speed checklist
+- **No cold starts:** keep-alive ping, and the simulator + DB connection are warm. On boot the simulator resumes from the DB snapshot (restart-safe).
+- **Static assets:** Vite build with hashed file names served with `Cache-Control: public, max-age=31536000, immutable`; `index.html` is `no-cache`. Pre-compress with brotli + gzip at build time (`vite-plugin-compression`) and serve the `.br` file when accepted, so the tiny Render CPU does no compression work.
+- **Bundle:** initial JS ≤ 200 kB gzip; Scorecard charts, Ask voice and admin are lazy routes. Fonts self-hosted via Fontsource, latin subset only, `font-display: swap`, the display font preloaded.
+- **First paint:** the inline theme script + critical CSS in `index.html`; the scoreboard skeleton has the final size (no layout shift).
+- **Data:** first load is a single `GET /api/matches/demo/state`; after that only WS deltas. The last ~500 balls are kept in memory per instance so reconnect replays rarely touch Postgres.
+- **WS fan-out:** serialise each message once; `perMessageDeflate` off (saves CPU on 0.1 vCPU); heartbeat 15 s.
+- **DB:** one pooled Prisma client (`connection_limit` small, Supabase session pooler URL for the app, direct URL for migrations); indexes from §4.
+- **AI never on the hot path:** commentary is a background job; AI commentary is generated only while ≥ 1 fan is connected, otherwise the factual template line is used (keeps us inside free quotas).
+- **Measure, don't guess:** the 50-client load test and Lighthouse mobile run against the live link, real numbers into `docs/QUALITY.md`.
+
+### Build and start
+- Build: `npm ci && npm run build` (web into `apps/web/dist`, served by Express).
+- Start: `prisma migrate deploy && node prisma seed (idempotent) && node dist/src/index.js`, listening on `0.0.0.0:$PORT`.
+- Health check path: `/api/health`.
+- Env vars: `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL` (optional), `JWT_SECRET`, `GROQ_API_KEY`, `GROQ_MODEL_FAST`, `GROQ_MODEL_SMART`, `GEMINI_API_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (includes the Vercel URL), `PUBLIC_URL`, `VAPID_*`, `SIMULATOR_INTERVAL_MS=2500`.
+- **Deploy early (Day 2)** and redeploy after every phase.
+- G1 (2 instances) does not fit in 750 free hours, so it is proven locally (2 processes + nginx + the multi-instance test) and documented with real numbers.
 
 ## 12. Walkthrough answers (draft — refine in Phase 12)
 - **Reconnect:**
@@ -313,7 +321,7 @@ Tests:
 | Day | Date | Phases (prompts/) | Push checkpoint |
 |---|---|---|---|
 | 1 | Mon 21 | 00 setup, 01 foundation (scaffold, DB, auth) | after each phase |
-| 2 | Tue 22 | 02 cricket engine + simulator, 03 realtime WS + replay + load test, **03b first Railway deploy** | live link up by night |
+| 2 | Tue 22 | 02 cricket engine + simulator, 03 realtime WS + replay + load test, **03b first Render deploy** | live link up by night |
 | 3 | Wed 23 | 04 predictions + leaderboard, 05 chat + moderation | redeploy |
 | 4 | Thu 24 | 06 AI commentary + Ask the match, 07 web foundation + design system | redeploy |
 | 5 | Fri 25 | 08 web features (all screens, states, a11y) | redeploy |
@@ -327,7 +335,7 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 ## 14. Accounts, software, keys
 - Node 20+, Git, Docker Desktop (local Postgres + Redis via `docker compose`), VS Code, Claude Code
 - GitHub repo
-- Railway account (Hobby plan, so the service never sleeps)
+- Render, Supabase, Redis Cloud, cron-job.org and Vercel accounts (all free); Groq and Gemini free API keys
 - Groq API key (console.groq.com). Check your model limits in the console. A paid tier is recommended for the always-on commentary.
 - VAPID keys (generate with `npx web-push generate-vapid-keys`) for push
 
@@ -337,8 +345,8 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 
 | Risk | Mitigation |
 |---|---|
-| Groq rate limits at ~24 balls/min | queue + throttle + template fallback; never blocks the feed; paid tier |
-| Free tiers sleeping → simulator stops | Railway Hobby, always-on; health check |
+| Free LLM quotas at ~24 balls/min | AI only while fans are connected; Groq → Gemini fallback; template line; never blocks the feed |
+| Render free sleeps → simulator stops | cron-job.org keep-alive every 10 min; restart recovery from the DB snapshot |
 | Seq gaps/dupes during replay | subscribe-first replay + client dedupe + integration test |
 | Two instances both simulating (G1) | Redis `SET NX PX` leader lock with renewal; a ball insert conflict fails safely due to `UNIQUE(matchId, seq)` |
 | Restart mid-over | state snapshot in the same transaction as the ball |
