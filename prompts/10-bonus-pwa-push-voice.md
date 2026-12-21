@@ -3,7 +3,7 @@ Do them in this order. Each must work **on the live link** to count. Stop after 
 
 ## 10.1 PWA + offline scorecard
 - Use `vite-plugin-pwa` (injectManifest mode, so the service worker is ours and explainable) and a manifest:
-  - name, short_name, `theme_color #0B1220`, `background_color #0B1220`
+  - name, short_name, `theme_color #0F0D0B`, `background_color #0F0D0B`
   - `display: standalone`
   - the icons from Phase 07, including maskable
 - **Service worker caching:**
