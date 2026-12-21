@@ -4,7 +4,9 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { config } from './config';
 import { logger } from './lib/logger';
+import { requireAuth, requireRole } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { authRouter } from './modules/auth/routes';
 
 /**
  * Builds the Express app without listening on a port.
@@ -42,6 +44,13 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  app.use('/api/auth', authRouter);
+
+  // Temporary proof of server-side role checks. Replaced by POST /api/matches/:id/simulate in Phase 02.
+  app.get('/api/admin/ping', requireAuth, requireRole('ADMIN'), (_req, res) => {
+    res.json({ ok: true });
   });
 
   app.use(notFoundHandler);

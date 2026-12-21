@@ -17,5 +17,5 @@
     "resolveJsonModule": true,
     "sourceMap": true
   },
-  "include": ["src", "test", "vitest.config.mts"]
+  "include": ["src", "test", "prisma", "vitest.config.mts"]
 }

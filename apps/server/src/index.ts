@@ -2,6 +2,7 @@ import http from 'node:http';
 import { createApp } from './app';
 import { config } from './config';
 import { logger } from './lib/logger';
+import { disconnectPrisma } from './lib/prisma';
 
 const app = createApp();
 const server = http.createServer(app);
@@ -22,7 +23,8 @@ function shutdown(signal: NodeJS.Signals) {
     process.exit(1);
   }, 10_000);
   force.unref();
-  server.close((err) => {
+  server.close(async (err) => {
+    await disconnectPrisma().catch(() => undefined);
     if (err) {
       logger.error({ err }, 'error while closing server');
       process.exit(1);

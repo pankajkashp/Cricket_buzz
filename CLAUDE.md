@@ -79,3 +79,10 @@ For every phase:
 5. Stop and say **"✅ Phase N complete — ab push kar do"** with the commit message. Do not start the next phase until I paste the next prompt.
 
 If a requirement is ambiguous, check `docs/PLAN.md` → "Decisions on ambiguous requirements". If it is still unclear, ask me instead of guessing.
+
+## Coding discipline (Karpathy guidelines)
+The full text is in the `karpathy-guidelines` skill (`.claude/skills/karpathy-guidelines`). In short:
+1. **Think before coding.** State assumptions; if a requirement can be read two ways, say so instead of picking silently.
+2. **Simplicity first.** The minimum code that meets the requirement and the tests. No speculative abstractions or config. Every line must be explainable in the walkthrough.
+3. **Surgical changes.** Touch only what the current phase needs; don't reformat or refactor unrelated code.
+4. **Goal-driven.** Turn each requirement into a test or a measurable check, then make it pass. Report the real output.

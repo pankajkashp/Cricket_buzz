@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Krikbuzz Live">
+  <!-- Full-bleed square so the same file works as a maskable PWA icon (content stays inside the 80% safe zone). -->
+  <rect width="512" height="512" fill="#0F0D0B"/>
+  <!-- Slanted "K": stem + two arms, all on the same 12° lean as the UI's slant motif -->
+  <g fill="#C6F432">
+    <polygon points="150,128 214,128 172,384 108,384"/>
+    <polygon points="196,262 318,128 398,128 252,290"/>
+    <polygon points="214,250 270,232 346,384 270,384"/>
+  </g>
+  <!-- The ball: red leather, a dark gap ring to separate it from the K, and a cricket seam
+       (two parallel stitched lines across the middle, tilted like a seam-up delivery) -->
+  <circle cx="356" cy="330" r="64" fill="#0F0D0B"/>
+  <circle cx="356" cy="330" r="56" fill="#FF4433"/>
+  <g transform="rotate(-35 356 330)" stroke="#F5F1EA" stroke-width="4.5" stroke-linecap="round" fill="none">
+    <line x1="302" y1="322" x2="410" y2="322" stroke-dasharray="7 6"/>
+    <line x1="302" y1="338" x2="410" y2="338" stroke-dasharray="7 6"/>
+  </g>
+</svg>

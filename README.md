@@ -8,9 +8,11 @@ Requirements: Node 22+ (see `.nvmrc`), Postgres 16 and Redis 7 (Docker or Homebr
 
 ```bash
 docker compose up -d        # or: brew services start postgresql@16 redis
-cp .env.example .env        # then edit JWT_SECRET
+cp apps/server/.env.example apps/server/.env   # then edit JWT_SECRET and ADMIN_*
 npm install
-npm run dev                 # http://localhost:4000/api/health
+npm run db:migrate -w apps/server   # create tables
+npm run db:seed -w apps/server      # teams, players, demo match, admin
+npm run dev                         # http://localhost:4000/api/health
 ```
 
 Other scripts: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.

@@ -23,6 +23,9 @@ const EnvSchema = z.object({
         .filter((origin) => origin.length > 0),
     ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  // Per-IP limit on /api/auth/signup and /api/auth/login.
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

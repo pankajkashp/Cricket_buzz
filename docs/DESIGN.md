@@ -153,6 +153,22 @@ Rules:
 
 ---
 
+### 6b. Animation tools — what we use and why (researched 21 Dec)
+Budget rule: nothing heavy on the match screen's first load (initial JS ≤ 200 kB gzip, LCP < 2 s on 4G). Anything extra is lazy-loaded after the scoreboard is live, and is off under `prefers-reduced-motion`.
+
+| Tool | Decision | Reason |
+|---|---|---|
+| **Motion** (already in the stack) + our own SVG | **Main tool** for every micro-interaction and the SIX / WICKET / FOUR celebrations (chip burst, slant-tag sweep, stumps tilt) | zero extra download, fully explainable code |
+| **Rive** (`@rive-app/canvas-lite`, ~44 kB gzip JS + a separate WASM fetch) | **Optional, one moment only**: a full-screen 1.2 s celebration for a SIX or WICKET, lazy-loaded after first paint, only if we have an original `.riv` file | state machines are great for sports moments; lite runtime is small, but the WASM is an extra request |
+| **Shader gradient** | **Home / login hero only**: a tiny hand-written WebGL fragment shader (~2 kB) of moving "floodlight" haze in the theme colours; static CSS fallback | the shadergradient package pulls three.js (too heavy); never on the match screen |
+| **Lottie** | **Skip** | dotLottie's WASM is ~500 kB; everything we need is simpler in Motion/SVG |
+| **Spline** (3D) | **Skip** | runtime alone is ~548 kB gzip plus the scene; kills the speed budget on phones |
+| **Icons8** | **Skip** | free use requires a visible Icons8 link on every page; we use Lucide (MIT) + our own SVGs |
+
+App icon: `docs/brand/app-icon.svg`, a slanted lime "K" with a red cricket ball (seam tilted), full-bleed so it also works as the maskable PWA icon.
+
+---
+
 ## 7. States (every data view must have all of them)
 - **Loading:** skeletons shaped like the real content (score digits, feed rows). Not spinners, except inside buttons.
 - **Empty:** the illustration + one sentence + an optional action ("Be the first to predict over 4").
