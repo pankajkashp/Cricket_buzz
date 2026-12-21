@@ -4,10 +4,10 @@ Read `docs/DESIGN.md` completely before writing any UI. If a frontend-design ski
 ## Part A — App setup (`apps/web`)
 - **Stack and wiring:**
   - Vite + React + TypeScript (strict)
-  - Tailwind CSS with the DESIGN.md tokens as CSS variables (`--night`, `--surface`, `--line`, `--chalk`, `--chalk-muted`, `--live`, `--boundary`, `--wicket`)
+  - Tailwind CSS with the DESIGN.md tokens as CSS variables (`--bg`, `--surface`, `--raise`, `--line`, `--text`, `--muted`, `--live`, `--four`, `--six`, `--wkt`, `--extra`, `--on-fill`) for both Night and Day themes
   - Tailwind theme mapped to them; spacing scale limited to 4/8/12/16/24/32/48
 - **Fonts and dependencies:**
-  - self-hosted via Fontsource: Big Shoulders Display (600–800), Instrument Sans (400–600)
+  - self-hosted via Fontsource: Saira Condensed (700–800, incl. italic), Archivo (400–700)
   - preload the display font
   - **no Inter/Roboto**
   - Radix primitives (Tabs, Dialog, Toast, VisuallyHidden). Copy shadcn components only if needed, then restyle them to DESIGN.md (no default shadcn look).

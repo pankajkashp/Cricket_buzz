@@ -4,90 +4,75 @@ Written against "The $10K Checklist": point of view, typography, restrained colo
 
 ---
 
-## 1. Point of view — "Floodlit Scorebook"
-- **The concept:** a night match under floodlights, read from a scorer's notebook.
-  - **Floodlit:** deep navy night, one bright live green, crisp chalk-white numbers.
-  - **Scorebook:** ruled lines, tabular figures, small-caps labels, dot-ball notation. The data *is* the decoration.
-- **What it is not:**
-  - no glassmorphism
-  - no purple/blue gradients
-  - no glowing cards
-  - no emoji in the UI
-  - no stock stadium photos
-  - no generic "dashboard tiles"
-- **The signature element:** the **over strip**, a horizontal row of 6 ball "pips" for the current over (`•` dot, `1` `2` `3`, `4` amber, `6` amber filled, `W` red, `wd`/`nb` small superscript). It appears in the sticky scoreboard and in history. People should recognise the app from this alone.
+## 1. Point of view — "Powerplay"
+- **The concept:** a T20 broadcast graphics package, rebuilt for a phone. Bold, fast, a little loud where cricket is loud (sixes, wickets) and quiet everywhere else.
+  - **Broadcast:** a slanted scorebug with the batting team's colour block, big condensed italic numbers, a stat ticker (CRR · Req RR · Need).
+  - **Restraint:** warm near-black (night) or warm off-white (day). No blue, no gradients, no glass, no glow cards, no emoji, no stock photos.
+- **The signature element: the "This over" strip.** One chip per delivery, each ball type with its own look (§3). People should recognise the app from this strip alone. It appears in the scorebug and as the pip in every feed row.
+- **Slant motif:** one 6–14 px diagonal cut used on the team flag, the LIVE tag, WICKET/SIX tags and the active-tab bar. Nowhere else.
 
 ---
 
 ## 2. Typography
-Self-host the fonts via Fontsource (no Google Fonts request, which helps the sub-2 s load). Use `font-display: swap` and preload the display font.
+Self-host via Fontsource (latin subset, `font-display: swap`, preload the display font). Neither Inter nor Roboto anywhere.
 
 | Role | Font | Use |
 |---|---|---|
-| Display / numbers | **Big Shoulders Display** (600–800) | score `154/3`, over `16.2`, section titles, team short names |
-| Body / UI | **Instrument Sans** (400/500/600) | commentary, chat, labels, buttons |
-| Data | Instrument Sans with `font-variant-numeric: tabular-nums` | scorecards, leaderboard, rates |
-| Notation | **Martian Mono** (400/500), 12 px | only the `over.ball` column (`16.2`) and seq numbers, like a scorer writing in the margin |
+| Display / numbers | **Saira Condensed** 700–800, italic for scores and headings | score `154-3`, overs, ticker values, section titles, tags, bucket buttons |
+| Body / UI | **Archivo** 400–700 | commentary, chat, labels, buttons |
+| Data | Archivo or Saira with `font-variant-numeric: tabular-nums` | scorecards, leaderboard, rates |
 
 Type scale (mobile → desktop):
 
 | Element | Size | Style |
 |---|---|---|
-| Score | 56 → 72 px | Big Shoulders 800 |
-| Overs / RR line | 15 px | tabular |
-| H2 section | 22 → 26 px | Big Shoulders 700, tracking +0.02em, uppercase |
-| Body | 15 → 16 px / 1.5 | |
-| Labels | 12 px | Instrument Sans 600, uppercase, tracking +0.08em (scorebook small-caps feel) |
+| Score | 60 → 76 px | Saira Condensed 800 italic |
+| Ticker values | 22 px | Saira Condensed 800 |
+| H2 section | 26 → 30 px | Saira Condensed 800 italic, uppercase |
+| Body | 15 → 16 px / 1.5 | Archivo 400 |
+| Labels | 13 px | Saira Condensed 700, uppercase, tracking +0.1em |
 
-Rules:
-- Hierarchy comes from size and weight, not colour.
-- Never more than 3 sizes on one card.
-- Neither Inter nor Roboto anywhere (including the fallback stack: `system-ui, sans-serif` is fine).
+Rules: hierarchy from size and weight; at most 3 sizes on one card.
 
 ---
 
-## 3. Colour — 2 neutrals + 3 signals, each with one job
+## 3. Colour — 2 neutrals + 5 signals, each with one job
+Components use tokens only, never raw hex. Night is the default dark theme, Day the light theme.
 
-| Token | Hex | Job | Contrast on bg |
+| Token | Night | Day | Job |
 |---|---|---|---|
-| `--night` (bg) | `#0B1220` | page background | — |
-| `--surface` | `#131B2C` | raised areas, sheets, inputs | — |
-| `--line` | `#22304A` | 1 px rules and dividers (scorebook lines) | decorative |
-| `--chalk` | `#EDF1F7` | primary text, numbers | 16.5 : 1 |
-| `--chalk-muted` | `#8B96AA` | secondary text, labels | 6.3 : 1 |
-| `--live` | `#2BD47D` | LIVE badge, connected state, correct prediction, primary button bg (with `--night` text) | 9.6 : 1 |
-| `--boundary` | `#F5B83D` | 4s and 6s, streaks, highlights | 10.5 : 1 |
-| `--wicket` | `#FF5A4E` | W, errors, blocked chat, destructive | 6.1 : 1 |
+| `--bg` | `#0F0D0B` | `#F6F3EE` | page |
+| `--surface` | `#1A1714` | `#FFFFFF` | scorebug, cards, inputs |
+| `--raise` | `#24201C` | `#EFEAE2` | "This over" panel, unselected buttons |
+| `--line` | `#2E2924` | `#E2DBD0` | 1 px rules |
+| `--text` | `#F5F1EA` | `#14110E` | primary text, numbers |
+| `--muted` | `#A39A8C` | `#5E564B` | labels, secondary |
+| `--live` | `#C6F432` lime | `#3B7A00` | LIVE tag, connected, your pick, primary button, active tab |
+| `--four` | `#FFB000` amber | `#9A5A00` | boundary four |
+| `--six` | `#FF2D87` pink | `#C8115F` | six |
+| `--wkt` | `#FF4433` red | `#C42A1C` | wicket, errors, blocked chat |
+| `--extra` | `#FF8A3D` orange | `#A84A00` | wide, no-ball |
+| `--on-fill` | `#0F0D0B` | `#FFFFFF` | text on a filled signal |
 
-Rules:
-- All of these pass WCAG AA for normal text on both `--night` and `--surface`.
-- Text on filled signal colours uses `--night`.
-- Team identity uses only the team's 3-letter code and a thin 3 px side bar in a desaturated team tint (defined in the seed data). The tint is never used as a fill.
-- No other colours. If something needs emphasis, use weight or size.
+Measured WCAG contrast (formula, not guessed): every signal is ≥ 5.1 : 1 on Night bg/surface and ≥ 4.8 : 1 on Day; `--on-fill` text on every filled signal is ≥ 5.5 : 1 (Night) and ≥ 5.3 : 1 (Day). All pass AA.
 
-### Two themes: Floodlit (dark) and Day match (light)
-One layout, two lights. The token **names** above stay the same; only the values swap. Components never use raw hex, only tokens.
+**Ball chips ("This over" + feed pips):**
+| Ball | Look |
+|---|---|
+| dot | plain chip with a small `--muted` dot (aria-label "dot ball") |
+| 1 / 2 / 3 | plain chip, the number |
+| 4 | filled `--four`, "4" |
+| 6 | filled `--six`, "6", plus a 2 px ring (the only "loud" chip) |
+| W | filled `--wkt`, "W" |
+| wd / nb | dashed `--extra` outline, runs + superscript `wd`/`nb` |
+| upcoming | dashed empty chip |
+The strip header shows the bowler and the over's running total; the feed shows an "End of over N · X runs" divider.
 
-| Token | Floodlit (dark) | Day match (light) | Light contrast on bg / surface |
-|---|---|---|---|
-| `--night` (bg) | `#0B1220` | `#F4EEE2` (scorebook paper) | — |
-| `--surface` | `#131B2C` | `#FBF8F1` | — |
-| `--line` | `#22304A` | `#DDD3C1` | decorative |
-| `--chalk` (text) | `#EDF1F7` | `#1A1712` (ink) | 15.5 / 16.8 : 1 |
-| `--chalk-muted` | `#8B96AA` | `#5F584C` | 6.1 / 6.6 : 1 |
-| `--live` | `#2BD47D` | `#0B7A43` | 4.7 / 5.1 : 1 |
-| `--boundary` | `#F5B83D` | `#8F5600` | 5.2 / 5.7 : 1 |
-| `--wicket` | `#FF5A4E` | `#B3261E` | 5.7 / 6.2 : 1 |
-| `--on-signal` (text on a filled signal) | `#0B1220` | `#FBF8F1` | ≥ 5.1 : 1 |
+**Team identity:** each fictional team has one tint from the seed data, used **only** as the scorebug flag fill (white text, contrast-checked) and a 3 px bar elsewhere.
 
-All pairs were computed with the WCAG formula and pass AA for normal text.
-
-Theme rules:
-- Default is **Auto**: follow `prefers-color-scheme`. A 3-way control (Auto · Day · Night) in the top bar / profile overrides it; the choice is saved in `localStorage` (`kb-theme`).
-- Set `data-theme` on `<html>` from an inline script in `index.html` **before first paint**, so there is no flash of the wrong theme.
-- `color-scheme` is set per theme so form controls and scrollbars match.
-- `<meta name="theme-color">` has two entries with `media="(prefers-color-scheme: …)"`, and is updated by JS when the user overrides.
-- Theme change cross-fades background/text in 200 ms (instant under reduced motion).
+### Themes
+- Default **Auto** follows `prefers-color-scheme`; a 3-way control (Auto · Day · Night) overrides it and is saved in `localStorage` (`kb-theme`).
+- An inline script in `index.html` sets `data-theme` on `<html>` **before first paint** (no flash). `color-scheme` is set per theme. Two `<meta name="theme-color">` tags with `media` queries, updated on override.
 - Reference implementation of both themes: `docs/design-preview.html`.
 
 ---
@@ -99,14 +84,14 @@ Theme rules:
 
    | Row | Full | Collapsed |
    |---|---|---|
-   | 1 | `IND·S 154/3` (display) with `16.2 ov` and the LIVE pill on the right | `154/3 · 16.2` + over strip only |
-   | 2 | `CRR 9.43 · Target 181 · Need 27 off 22` (tabular, muted) | — |
+   | 1 | Team flag (slanted, team tint) + `154-3` (display italic) + `16.4` + LIVE tag | `154-3 · 16.4` + This over strip only |
+   | 2 | Ticker: CRR · Req RR · Need runs / balls (Saira 800, tabular) | — |
    | 3 | Current batters `Name 45* (31)` and `Name 12 (9)`, plus bowler `Name 2.2-0-19-1` | — |
-   | 4 | Over strip (6 pips) | Over strip (6 pips) |
+   | 4 | This over strip (bowler, chips, running total) | This over strip |
 
 2. **Bottom tab bar (thumb zone, 56 px + safe-area):** Live · Scorecard · Predict · Chat · Ask. Lucide icons + labels. The active tab has a `--live` underline, not a filled pill.
 3. **Live tab:** the ball-by-ball feed, newest first.
-   - Each row: `16.2` in a mono-width column, a pip, then the commentary text.
+   - Each row: `16.2` in a tabular Saira column, a ball chip, then the commentary text.
    - Wickets get a red 2 px left rule. Boundaries get an amber one.
    - The AI text fades in under the ball row when it arrives. Before that, a skeleton line is shown.
 4. **Predict tab:**
@@ -116,7 +101,7 @@ Theme rules:
    - Below: "Your picks" history (✓ +10 / ~ +3 / ✗ 0 / void) and the leaderboard top 10 with your rank pinned.
 5. **Chat tab:**
    - The message list plus a composer pinned above the keyboard.
-   - Blocked messages show inline in `--wicket` ("Not sent — breaks chat rules").
+   - Blocked messages show inline in `--wkt` ("Not sent — breaks chat rules").
    - The rate limit shows a countdown on the send button.
 6. **Ask tab:**
    - Suggested question chips (from the supported intents).
@@ -144,9 +129,9 @@ A 4 px base. Use only the tokens 4, 8, 12, 16, 24, 32, 48. Card padding is 16 on
 
 ## 5. Imagery with intent
 No photos. All visuals are drawn as SVG in our own style:
-- **The wordmark:** "KRIKBUZZ" in Big Shoulders 800 with a small seam-stitch mark (two curved dashed lines, like a ball seam) placed beside it. Also used as the favicon/PWA icon (seam on `--night`).
+- **The wordmark:** "KRIKBUZZ" + "LIVE" in Saira Condensed 800 italic, "LIVE" in `--live`. The icon is a slanted "K" on `--bg` with a lime cut (favicon/PWA).
 - **Team crests:** a monogram shield SVG generated from the team code + tint. Same template for all 4 fictional teams.
-- **Empty states:** a single-line SVG illustration in `--line` + `--chalk-muted`, e.g. stumps for "No balls yet", a ball seam for "No chat yet". One per state, consistent stroke width 1.5.
+- **Empty states:** a single-line SVG illustration in `--line` + `--muted`, e.g. stumps for "No balls yet", a ball seam for "No chat yet". One per state, consistent stroke width 1.5.
 - **Wicket moment:** the stumps icon briefly tilts (see Motion).
 
 ---
@@ -156,8 +141,8 @@ No photos. All visuals are drawn as SVG in our own style:
 |---|---|---|
 | Score number change | vertical digit roll on the changed digits only | 220 ms, ease-out |
 | New ball in feed | slide down 8 px + fade from 0 | 180 ms |
-| New pip in over strip | scale 0.6 → 1 | 160 ms |
-| Boundary | the pip gets one amber ring pulse | 400 ms, once |
+| New chip in This over strip | scale 0.6 → 1 | 160 ms |
+| Boundary | the chip gets one ring pulse in its colour | 400 ms, once |
 | Wicket | the score row gets one red underline sweep; the stumps icon tilts 8° and back | 500 ms, once |
 | Prediction lock | the buttons desaturate with a lock icon cross-fade | 200 ms |
 | Tab change | cross-fade 120 ms, no sliding pages | |
@@ -194,7 +179,7 @@ Rules:
   - initial JS ≤ 200 kB gzip; code-split the Scorecard charts and Ask voice
   - LCP < 2 s on mid-range 4G (Lighthouse mobile)
 - **Meta:**
-  - real meta tags: title, description, theme-color per scheme (`#0B1220` dark, `#F4EEE2` light), OG image (a static PNG of the wordmark + over strip)
+  - real meta tags: title, description, theme-color per scheme (`#0F0D0B` night, `#F6F3EE` day), OG image (a static PNG of the wordmark + This over strip)
   - a manifest
   - `lang="en"`
 - **Targets:** Lighthouse mobile — Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95.
@@ -209,8 +194,8 @@ Rules:
 ---
 
 ## 10. Review checklist (run before calling any UI phase done)
-- [ ] Is the over strip visible on every live view?
-- [ ] Are only the 3 signal colours used, each for its job?
+- [ ] Is the This over strip visible on every live view?
+- [ ] Are only the 5 signal colours used, each for its one job (no blue anywhere)?
 - [ ] Are there no Inter/Roboto, emoji, gradients or glass?
 - [ ] Is the mobile screen composed on purpose (thumb zone, sticky score), not shrunk?
 - [ ] Does every data view have loading, empty, error and offline states?
