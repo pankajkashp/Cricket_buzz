@@ -378,3 +378,4 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 10. **`/balls` volume** → returns every ball after `since`, but capped at `limit` (default 1000, max 5000) with `hasMore` and `nextSince`, documented in the API docs.
 11. **Commentary language** → English for every ball. Hindi is generated on demand later only if time allows (bonus polish, not required).
 12. **Teams/players** → fictional names (no real players), 4 teams rotating so demo games feel varied.
+13. **Old balls** → balls of games that finished more than `BALL_RETENTION_HOURS` (48) ago are deleted, with their commentary and AI jobs, so the free 500 MB database never fills up. Users, predictions, chat, final scores and `lastSeq` are never touched. So `?since=0` starts at the oldest kept ball, not always at seq 1: clients must accept a gap at the start of a replay.
