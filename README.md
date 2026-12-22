@@ -3,7 +3,7 @@
 A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
 without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
-**Status:** the backend for login, live feed, realtime and predictions is done. Chat, AI features and the web app are in progress.
+**Status:** the backend for login, live feed, realtime, predictions and fan chat is done. AI commentary, "Ask the match" and the web app are next.
 
 ## Requirements → code → tests
 Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
@@ -14,7 +14,7 @@ Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 | M2 | Every ball stored in order, correct scorecard | done | `cricket/engine.ts`, `simulator/persist.ts` | `unit/engine.*`, `integration/simulator` |
 | M3 | Live to everyone, replay after reconnect | done | `realtime/hub.ts` | `integration/ws`, `load/ws-load.ts` |
 | M4 | Predictions, scoring, leaderboard | done | `modules/predictions/` | `unit/predictions`, `integration/predictions` |
-| M5 | Fan chat, rate limit, moderation | in progress | | |
+| M5 | Fan chat, rate limit, moderation | done | `modules/chat/`, `lib/slidingWindow.ts`, `ai/` | `unit/chat.filter`, `unit/slidingWindow`, `unit/ai`, `integration/chat`, `live/moderation-eval.ts` |
 | M6 | AI commentary, "Ask the match" | planned | | |
 | M7 | Mobile web app | planned | [design](docs/DESIGN.md) | |
 
@@ -42,6 +42,8 @@ The ball is always sent first. Everything slower runs behind it and cannot delay
 | `WS /ws?matchId=<id>&since=<seq>` | all | missed balls, then live ones |
 | `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`, `over` counts from 0 |
 | `GET /api/matches/:id/leaderboard` | all | top 10, plus `me` when logged in |
+| `POST /api/matches/:id/chat` | fan | `{ text }`; abuse gets 422, the 6th message in 10 s gets 429 |
+| `GET /api/matches/:id/chat?before=<id>` | all | chat history, newest first |
 | `POST /api/matches/:id/simulate` | admin | `step`, `pause`, `resume`, `reset` |
 
 ## Run it locally

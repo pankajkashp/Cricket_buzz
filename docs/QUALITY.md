@@ -60,3 +60,19 @@ Known and accepted:
      Both sides now take the same lock first.
   2. With a `FOR SHARE` row lock, a burst of predictions delayed the next ball (670 ms measured). A shared/exclusive
      advisory lock has a fair queue, so the ball no longer waits for the whole burst.
+
+## Chat and moderation (Phase 05)
+23 Dec 2026, same MacBook, real Groq (`openai/gpt-oss-20b`). All 208 server tests pass.
+
+- Word filter: 24 abusive samples blocked, 22 innocent cricket messages allowed (`test/unit/chat.filter.test.ts`).
+- AI layer, 10 hand-written messages that the word filter lets through: 10 of 10 judged correctly, 276 to 587 ms each
+  (`npx tsx test/live/moderation-eval.ts`). This is a small sample, not an accuracy figure. One case is a prompt injection.
+- Running server, one fan: abuse 422 in 9 ms (no AI call), AI block 422 in 488 ms, 6th message 429 with `Retry-After`.
+  Only the accepted messages reached the WebSocket and the history.
+- 20 parallel hits on the Redis limiter: exactly 5 allowed.
+- Load test with chat enabled, 50 clients for 30 s: 0 missing, 0 duplicate, slowest delivery 135 ms.
+
+Known limits:
+- Our Groq account allows 100 requests a day per model (read from its response headers). After that Gemini is asked if a
+  key is set; otherwise only the word filter protects the chat until the quota returns.
+- A word list can be bypassed with new spellings. The AI layer is the answer to that while it is available.

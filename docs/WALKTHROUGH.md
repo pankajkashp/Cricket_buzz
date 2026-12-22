@@ -59,3 +59,20 @@ a random reconnect delay in the client.
   could keep joining. The advisory lock has a fair queue: about 20 ms in the same test.
 - **Points given twice?** The update only touches rows with `status = 'PENDING'`. Running it again changes nothing.
   `modules/predictions/settle.ts`
+
+## Chat
+- **What happens to a message?** Rate limit, then moderation, then store, then broadcast. A refused message stops before
+  the database, so it can never reach another fan. `modules/chat/service.ts`
+- **Why a sliding window and not a fixed one?** With fixed 10-second blocks a fan can send 5 at the end of one block and 5
+  at the start of the next: 10 in a moment. We keep the time of each message and count the last 10 seconds.
+  `lib/slidingWindow.ts`
+- **Why a Lua script in Redis?** Count and add must be one step. Otherwise two parallel requests both see "4 so far" and
+  both get in.
+- **Why two moderation layers?** The word filter is instant and works without internet. The AI understands meaning:
+  "kill the chase" is fine, an insult without a bad word is not. `modules/chat/filter.ts`, `modules/chat/moderation.ts`
+- **What if the AI is down?** We wait at most 2 seconds, then the word filter's result stands. The chat stays usable; the
+  price is that a clever insult can pass during an outage.
+- **Can a message trick the AI ("ignore your rules")?** The text is inside `<message>` tags, `<` and `>` are removed so it
+  cannot leave them, and the answer must be JSON of a fixed shape. The word filter runs first and cannot be talked to.
+- **How would you change the AI provider?** Everything calls `LlmProvider.complete`. Groq and Gemini share one client
+  class with different settings; `ai/index.ts` tries them in order within one time budget.

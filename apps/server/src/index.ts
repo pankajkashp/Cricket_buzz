@@ -1,8 +1,12 @@
 import http from 'node:http';
+import { createLlm } from './ai';
 import { createApp } from './app';
 import { config } from './config';
 import { logger } from './lib/logger';
 import { disconnectPrisma } from './lib/prisma';
+import { createRedis } from './lib/redis';
+import { createSlidingWindow } from './lib/slidingWindow';
+import { CHAT_LIMIT, CHAT_WINDOW_MS } from './modules/chat/service';
 import { createBus } from './realtime/bus';
 import { Hub } from './realtime/hub';
 import { attachWebSocket } from './realtime/upgrade';
@@ -15,7 +19,14 @@ const bus = createBus(config.REDIS_URL);
 const hub = new Hub(bus);
 connectAfterBall(simulator, bus);
 
-const app = createApp({ simulator, hub });
+const redis = config.REDIS_URL ? createRedis(config.REDIS_URL, 'limits') : null;
+const app = createApp({
+  simulator,
+  hub,
+  bus,
+  llm: createLlm(config),
+  chatLimiter: createSlidingWindow(redis, 'chat', CHAT_LIMIT, CHAT_WINDOW_MS),
+});
 const server = http.createServer(app);
 attachWebSocket(server, hub);
 
@@ -44,6 +55,7 @@ function shutdown(signal: NodeJS.Signals) {
   hub.close(); // server.close() waits for open sockets, so close them first
   server.close(async (err) => {
     await bus.close();
+    redis?.disconnect();
     await disconnectPrisma().catch(() => undefined);
     if (err) {
       logger.error({ err }, 'error while closing server');

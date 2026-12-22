@@ -1,18 +1,33 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { AiUnavailableError, type LlmProvider } from '../../src/ai/provider';
 import { createApp } from '../../src/app';
+import { MemorySlidingWindow } from '../../src/lib/slidingWindow';
+import { CHAT_LIMIT, CHAT_WINDOW_MS } from '../../src/modules/chat/service';
 import { LocalBus, type Bus } from '../../src/realtime/bus';
 import { Hub } from '../../src/realtime/hub';
 import { attachWebSocket } from '../../src/realtime/upgrade';
 import { connectAfterBall } from '../../src/simulator/afterBall';
 import { SimulatorLoop } from '../../src/simulator/loop';
 
+/** Stands in for the AI service in tests, which never call the internet. Tests may replace `complete`. */
+export const fakeAi: LlmProvider = {
+  complete: () => Promise.reject(new AiUnavailableError('no AI in tests')),
+};
+
 /** The real app with a demo simulator that never ticks on its own (tests call step()). */
 export function testApp(bus: Bus = new LocalBus(), heartbeatMs?: number) {
   const simulator = new SimulatorLoop('demo', 50);
   const hub = new Hub(bus, heartbeatMs);
   connectAfterBall(simulator, bus);
-  return { app: createApp({ simulator, hub }), simulator, hub, bus };
+  const app = createApp({
+    simulator,
+    hub,
+    bus,
+    llm: { complete: (request) => fakeAi.complete(request) },
+    chatLimiter: new MemorySlidingWindow(CHAT_LIMIT, CHAT_WINDOW_MS),
+  });
+  return { app, simulator, hub, bus };
 }
 
 /** The same app listening on a random port, for real WebSocket clients. */
