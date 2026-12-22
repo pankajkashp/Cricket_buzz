@@ -156,7 +156,7 @@ export function ChatPanel({ matchId }: { matchId: string }) {
   const signedIn = useAuth((s) => s.session !== null);
   return (
     <section aria-labelledby="chat-title" className="side-panel">
-      <h2 id="chat-title" className="heading lg:sr-only">
+      <h2 id="chat-title" className="heading heading-block lg:sr-only">
         Fan chat
       </h2>
       <Messages matchId={matchId} />

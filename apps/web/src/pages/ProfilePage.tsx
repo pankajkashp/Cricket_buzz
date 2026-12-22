@@ -40,7 +40,7 @@ export function ProfilePage() {
         </dl>
       )}
       <section aria-labelledby="history-title">
-        <h2 id="history-title" className="heading">
+        <h2 id="history-title" className="heading heading-block">
           All your picks
         </h2>
         {picks.error ? (

@@ -1,3 +1,4 @@
+import { Play } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ConnectionBar } from '../components/ConnectionBar';
@@ -50,7 +51,7 @@ function Board({ state }: { state: MatchState }) {
 function Preview({ title, to, link, children }: { title: string; to: string; link: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="heading border-b border-line pb-2">{title}</h2>
+      <h2 className="heading heading-block">{title}</h2>
       {children}
       <Link to={to} className="mt-auto flex min-h-11 items-center self-start font-semibold underline underline-offset-4">
         {link}
@@ -85,17 +86,24 @@ export function HomePage() {
 
   return (
     <main id="main" className="pb-24">
-      <div className="on-team transition-colors duration-500" style={{ background: shown?.team.colour ?? NO_TEAM }}>
+      <div className="on-team relative transition-colors duration-500" style={{ background: shown?.team.colour ?? NO_TEAM }}>
         <div className="mx-auto grid max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
-          <div className="min-h-[300px] px-4 py-8 lg:px-6 lg:py-14">{state?.game && <Board state={state} />}</div>
+          <div className="px-4 py-8 lg:px-6 lg:py-14">
+            <div className="min-h-[190px] lg:min-h-[290px]">{state?.game && <Board state={state} />}</div>
+            {/* The one thing to do on this page. Its ::after covers the whole board, so a tap on the score works too. */}
+            <Link
+              to={page}
+              className="button mt-6 min-h-14 w-full text-lg font-bold after:absolute after:inset-0 after:content-[''] sm:w-fit sm:px-10"
+            >
+              <Play size={22} fill="currentColor" aria-hidden />
+              Watch the match
+            </Link>
+          </div>
           <div className="hero-side grid content-center justify-items-start gap-4 bg-black/30 px-4 py-8 lg:py-14 lg:pl-20 lg:pr-6">
             <h1 className="font-display text-[40px] font-extrabold italic uppercase leading-[0.95] lg:text-[52px]">
               <span className="block">Every ball.</span> The moment it happens.
             </h1>
             <p className="max-w-[44ch]">Lose your signal in the 19th over and come back to every ball you missed.</p>
-            <Link to={page} className="button bg-white text-black">
-              Watch live
-            </Link>
           </div>
         </div>
       </div>

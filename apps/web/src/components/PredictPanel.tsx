@@ -180,14 +180,14 @@ export function PredictPanel({ matchId }: { matchId: string }) {
       </section>
       {signedIn && (
         <section aria-labelledby="picks-title">
-          <h2 id="picks-title" className="heading">
+          <h2 id="picks-title" className="heading heading-block">
             Your picks
           </h2>
           <YourPicks matchId={matchId} />
         </section>
       )}
       <section aria-labelledby="board-title">
-        <h2 id="board-title" className="heading mb-2">
+        <h2 id="board-title" className="heading heading-block mb-3">
           Leaderboard
         </h2>
         <LeaderboardTable matchId={matchId} />

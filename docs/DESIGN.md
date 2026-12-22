@@ -47,7 +47,7 @@ Components use tokens only, never raw hex. Night is the default dark theme, Day 
 | `--line` | `#2E2924` | `#E2DBD0` | 1 px rules |
 | `--text` | `#F5F1EA` | `#14110E` | primary text, numbers |
 | `--muted` | `#A39A8C` | `#5E564B` | labels, secondary |
-| `--live` | `#C6F432` lime | `#3B7A00` | LIVE tag, connected, your pick, primary button, active tab |
+| `--live` | `#C6F432` lime | `#387400` | LIVE tag, connected, your pick, primary button, active tab |
 | `--four` | `#FFB000` amber | `#9A5A00` | boundary four |
 | `--six` | `#FF2D87` pink | `#C8115F` | six |
 | `--wkt` | `#FF4433` red | `#C42A1C` | wicket, errors, blocked chat |

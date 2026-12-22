@@ -62,7 +62,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
 
   return (
     <section aria-labelledby="ask-title" className="side-panel">
-      <h2 id="ask-title" className="heading lg:sr-only">
+      <h2 id="ask-title" className="heading heading-block lg:sr-only">
         Ask the match
       </h2>
       <form onSubmit={onSubmit} className="grid gap-2">

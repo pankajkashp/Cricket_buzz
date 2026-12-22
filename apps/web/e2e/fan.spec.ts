@@ -59,6 +59,12 @@ test('a guest sees the live score, the question and the chat, and is asked to si
   await expect(page.getByText('Sign in to lock in 6–10')).toBeVisible();
 });
 
+test('the home page has one clear way into the match', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Watch the match' }).click();
+  await expect(page).toHaveURL(/\/match\/demo$/);
+});
+
 test('a finished over is one line and opens its balls', async ({ page }) => {
   await page.goto('/match/demo');
   const over = page.getByRole('button', { name: /^Over \d+/ }).first();

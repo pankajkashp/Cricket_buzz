@@ -9,7 +9,8 @@ beforeAll(async () => {
 });
 
 const message = (id: string) => ({ id, text: id, createdAt: '', user: { id: 'u', name: 'U' } }) as ChatMessage;
-const rank = (userId: string, n: number, points: number) => ({ userId, rank: n, points, name: userId, predictions: 1, exact: 0, accuracy: 0 }) as Rank;
+const rank = (userId: string, n: number, points: number) =>
+  ({ userId, rank: n, points, name: userId, predictions: 1, exact: 0, accuracy: 0 }) as Rank;
 
 describe('socket messages update the cached answers', () => {
   it('a chat message is added once, also when it comes from two sides', () => {

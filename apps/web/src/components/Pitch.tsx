@@ -17,7 +17,7 @@ function shot(ball: BallDTO): string {
   return ball.totalRuns > 0 ? 'hit-run' : 'hit-none';
 }
 
-const COLOUR: Record<string, string> = { 'hit-wicket': 'bg-wkt', 'hit-six': 'bg-six', 'hit-four': 'bg-four' };
+const COLOUR: Record<string, string> = { 'hit-wicket': 'bg-wkt', 'hit-six': 'bg-six', 'hit-four': 'bg-amber text-ink' };
 
 /**
  * The 22 yards from the side. A ball that arrives is played (first second: the shot and its result); then the bowler

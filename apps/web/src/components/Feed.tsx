@@ -119,7 +119,7 @@ export function Feed() {
 
   return (
     <section aria-labelledby="feed-title">
-      <h2 id="feed-title" className="heading py-2 lg:sr-only">
+      <h2 id="feed-title" className="heading heading-block mb-2 lg:sr-only">
         Ball by ball
       </h2>
       <NewBalls lastSeq={balls.at(-1)!.seq} />
@@ -136,7 +136,7 @@ export function Feed() {
         return (
           rows.length > 0 && (
             <section key={innings} aria-label={`Overs of innings ${innings}`} className="mt-6">
-              <h3 className="heading border-b border-line pb-2">{batting(innings)}, over by over</h3>
+              <h3 className="heading heading-block mb-1">{batting(innings)}, over by over</h3>
               <ol className="divide-y divide-line">
                 {rows.map((o) => (
                   <OverRow key={o.key} over={o} />

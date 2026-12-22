@@ -22,10 +22,22 @@ function bowl(state: GameState, seq: number): { state: GameState; ball: BallDTO 
   const { state: next, delivery: d } = nextDelivery(state);
   const ball = toBallDTO(
     {
-      ...d, matchId: 'demo', seq, gameId: 'g', extraType: d.extra?.type ?? null, extraRuns: d.extra?.runs ?? 0,
-      isWicket: d.wicket !== null, wicketType: d.wicket?.type ?? null, dismissedId: d.wicket?.playerOutId ?? null,
-      scoreRuns: d.score.runs, scoreWickets: d.score.wickets, scoreLegalBalls: d.score.legalBalls,
-      overEnd: d.events.overEnd, inningsEnd: d.events.inningsEnd, gameEnd: d.events.gameEnd, createdAt: new Date(0),
+      ...d,
+      matchId: 'demo',
+      seq,
+      gameId: 'g',
+      extraType: d.extra?.type ?? null,
+      extraRuns: d.extra?.runs ?? 0,
+      isWicket: d.wicket !== null,
+      wicketType: d.wicket?.type ?? null,
+      dismissedId: d.wicket?.playerOutId ?? null,
+      scoreRuns: d.score.runs,
+      scoreWickets: d.score.wickets,
+      scoreLegalBalls: d.score.legalBalls,
+      overEnd: d.events.overEnd,
+      inningsEnd: d.events.inningsEnd,
+      gameEnd: d.events.gameEnd,
+      createdAt: new Date(0),
     },
     (id) => playerOf(next, id).name,
   );

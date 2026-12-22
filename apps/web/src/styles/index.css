@@ -14,6 +14,8 @@
   --wkt: #ff4433; /* wicket and errors */
   --extra: #ff8a3d; /* wide, no-ball */
   --on-fill: #0f0d0b;
+  --amber: #ffb000; /* the fill of a four, day and night; always with --ink on it */
+  --ink: #0f0d0b;
   --bar: #6f675c; /* ordinary bars in a chart */
   color-scheme: dark;
 }
@@ -25,7 +27,7 @@
   --line: #e2dbd0;
   --text: #14110e;
   --muted: #5e564b;
-  --live: #3b7a00;
+  --live: #387400;
   --four: #9a5a00;
   --six: #c8115f;
   --wkt: #c42a1c;
@@ -42,7 +44,7 @@
     --line: #e2dbd0;
     --text: #14110e;
     --muted: #5e564b;
-    --live: #3b7a00;
+    --live: #387400;
     --four: #9a5a00;
     --six: #c8115f;
     --wkt: #c42a1c;
@@ -64,6 +66,8 @@
   --color-muted: var(--muted);
   --color-live: var(--live);
   --color-four: var(--four);
+  --color-amber: var(--amber);
+  --color-ink: var(--ink);
   --color-six: var(--six);
   --color-wkt: var(--wkt);
   --color-extra: var(--extra);
@@ -105,6 +109,15 @@
   .heading {
     font: italic 800 26px/1.1 var(--font-display);
     text-transform: uppercase;
+  }
+  /* The title of a section, as a caption on a sports broadcast: ink block, paper letters, the slanted cut. */
+  .heading-block {
+    width: fit-content;
+    max-width: 100%;
+    padding: 7px 18px 6px 12px;
+    background: var(--text);
+    color: var(--bg);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   }
   .figure {
     font: 800 22px/1.1 var(--font-display);
@@ -154,9 +167,9 @@
     font-size: 13px;
   }
   .chip-four {
-    background: var(--four);
-    border-color: var(--four);
-    color: var(--on-fill);
+    background: var(--amber);
+    border-color: var(--amber);
+    color: var(--ink);
   }
   .chip-six {
     background: var(--six);

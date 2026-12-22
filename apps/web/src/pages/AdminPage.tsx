@@ -30,7 +30,7 @@ function Controls() {
   );
   return (
     <section aria-labelledby="simulator-title" className="grid gap-4">
-      <h2 id="simulator-title" className="heading">
+      <h2 id="simulator-title" className="heading heading-block">
         Simulator
       </h2>
       <p className="text-muted">{match ? `${match.status === 'LIVE' ? 'Running' : 'Paused'}, last ball ${match.lastSeq}` : 'Loading'}</p>
@@ -79,7 +79,7 @@ function LiveMetrics() {
   ];
   return (
     <section aria-labelledby="metrics-title">
-      <h2 id="metrics-title" className="heading mb-2">
+      <h2 id="metrics-title" className="heading heading-block mb-3">
         Live connections
       </h2>
       <dl className="divide-y divide-line">

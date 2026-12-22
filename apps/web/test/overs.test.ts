@@ -3,7 +3,16 @@ import { finishedOvers } from '../src/lib/overs';
 import type { BallDTO } from '../src/lib/types';
 
 const ball = (seq: number, innings: number, over: number, end = false, gameId = 'g', runs = 2 * seq) =>
-  ({ seq, isLegal: true, score: { runs, legalBalls: runs / 2 }, innings, over, gameId, totalRuns: 2, events: { overEnd: end, inningsEnd: false, gameEnd: false } }) as BallDTO;
+  ({
+    seq,
+    isLegal: true,
+    score: { runs, legalBalls: runs / 2 },
+    innings,
+    over,
+    gameId,
+    totalRuns: 2,
+    events: { overEnd: end, inningsEnd: false, gameEnd: false },
+  }) as BallDTO;
 
 it('groups the balls of this game into finished overs, newest first', () => {
   const balls = [

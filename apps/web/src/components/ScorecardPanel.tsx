@@ -117,7 +117,7 @@ export function ScorecardPanel({ matchId }: { matchId: string }) {
   const started = game?.innings.filter((i) => i.bowling.length > 0) ?? [];
   return (
     <section aria-labelledby="scorecard-title">
-      <h2 id="scorecard-title" className="heading py-2 lg:sr-only">
+      <h2 id="scorecard-title" className="heading heading-block mb-3 lg:sr-only">
         Scorecard
       </h2>
       {!game ? (
