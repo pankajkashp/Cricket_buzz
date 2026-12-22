@@ -59,6 +59,10 @@ export function createApp(deps: AppDeps) {
   });
 
   app.use('/api', apiLimiter);
+  // TEMPORARY: shows a caller their own address as we see it, to count the proxies in front of us.
+  app.get('/api/ip', (req, res) => {
+    res.json({ ip: req.ip, forwardedFor: req.headers['x-forwarded-for'] ?? null, cf: req.headers['cf-connecting-ip'] ?? null });
+  });
   app.use('/api/auth', authRouter);
 
   app.use('/api/matches', matchesRouter(deps.simulator));
