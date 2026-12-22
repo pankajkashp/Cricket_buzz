@@ -118,3 +118,15 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   `index.html` is always checked again. `apps/server/src/web.ts`
 - **Why one store and also TanStack Query?** The match is pushed to us and lives in a Zustand store. Things we ask for, like the
   match list, use TanStack Query, which handles loading, errors and retries.
+- **How do phone and laptop differ?** One page, two arrangements. A phone gets five tabs in reach of the thumb. A wide screen gets
+  three columns: score and prediction, feed or scorecard, chat or Ask. The panels are the same components. `pages/MatchPage.tsx`
+- **What does the fan see the moment they predict?** The pick appears at once. If the server refuses because the over has just
+  started, the old list comes back with the server's reason. `components/PredictPanel.tsx`, `onMutate` and `onError`
+- **How do the chat and the leaderboard stay live?** They are loaded once. After that a socket message changes the loaded copy, so
+  fans do not all ask the server after every over. `lib/queries.ts`, `handleSocketMessage`
+- **Why does my chat message not appear twice?** It arrives as the answer to my request and over the socket. The id decides.
+- **Can a chat message run a script?** No. React writes it as text. We never use `dangerouslySetInnerHTML`, and the CSP forbids inline
+  scripts.
+- **A fan opens `/admin`?** They see a short notice. That is only for clarity: the server reads the role from the database on every admin
+  request and answers 403.
+- **Why are the charts a separate file?** Recharts is as big as the rest of the app. It loads only with the scorecard.

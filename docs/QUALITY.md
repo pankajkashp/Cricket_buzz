@@ -118,6 +118,17 @@ Known limits:
 - Screenshots of 5 pages at 390 x 844 and 1440 x 900 in day and night (`npm run shots -w apps/web`): nothing wider than the screen,
   no console errors.
 
+## All screens (Phase 08)
+23 Dec 2026, production build on this laptop, Google Chrome, `npm run e2e -w apps/web`.
+
+- 40 of 40 browser tests pass, each on a phone (Pixel 7) and a laptop size: sign up and predict, chat with an abusive message refused,
+  Ask, a fan at `/admin`.
+- Accessibility with axe-core: 8 pages, day and night, both sizes: 0 serious or critical problems. The first run found two real ones
+  (the logo's label did not match its text, a loading line had a label where none is allowed); both are fixed.
+- The browser tests and screenshots also found: the Ask tab crashed in an endless render, the chat input was cut off at the bottom,
+  how a batter was out was missing. All fixed.
+- JavaScript for the first page 121 kB (gzip). The charts are another 125 kB and load only with the scorecard.
+
 ## Live site
 23 Dec 2026, https://krikbuzz-live-wdc8.onrender.com (Render free, Singapore), measured from India.
 

@@ -3,7 +3,7 @@
 A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
 without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
-**Status:** the backend for login, live feed, realtime, predictions, fan chat, AI commentary and "Ask the match" is done and [live](https://krikbuzz-live-wdc8.onrender.com). The web app shows the live scoreboard, the ball-by-ball feed and login; its prediction, chat and Ask screens are next.
+**Status:** the backend for login, live feed, realtime, predictions, fan chat, AI commentary and "Ask the match" is done and [live](https://krikbuzz-live-wdc8.onrender.com). The web app has every screen: live feed, scorecard with charts, predictions, chat, Ask, profile and admin.
 
 ## Requirements → code → tests
 Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
@@ -16,7 +16,7 @@ Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 | M4 | Predictions, scoring, leaderboard | done | `modules/predictions/` | `unit/predictions`, `integration/predictions` |
 | M5 | Fan chat, rate limit, moderation | done | `modules/chat/`, `lib/slidingWindow.ts`, `ai/` | `unit/chat.filter`, `unit/slidingWindow`, `unit/ai`, `integration/chat`, `live/moderation-eval.ts` |
 | M6 | AI commentary, "Ask the match" | done | `ai/commentary.ts`, `ai/worker.ts`, `modules/ask/` | `unit/commentary`, `unit/ask`, `integration/commentary`, `integration/ask`, `live/ask-smoke.ts` |
-| M7 | Mobile web app | scoreboard, over strip, ball feed, login; prediction, chat and Ask screens next | [apps/web](apps/web/src), [design](docs/DESIGN.md) | [socket](apps/web/test/matchSocket.test.ts), [scoreboard](apps/web/test/applyBall.test.ts), [serving](apps/server/test/unit/web.test.ts) |
+| M7 | Mobile web app | done | [apps/web](apps/web/src), [design](docs/DESIGN.md) | [browser tests](apps/web/e2e/fan.spec.ts), [socket](apps/web/test/matchSocket.test.ts), [scoreboard](apps/web/test/applyBall.test.ts), [serving](apps/server/test/unit/web.test.ts) |
 
 Measured results, including the 50-client load test: [docs/QUALITY.md](docs/QUALITY.md).
 
