@@ -3,12 +3,18 @@ import { createApp } from './app';
 import { config } from './config';
 import { logger } from './lib/logger';
 import { disconnectPrisma } from './lib/prisma';
+import { SimulatorLoop } from './simulator/loop';
 
-const app = createApp();
+// The always-live demo match (id "demo", created by the seed).
+const simulator = new SimulatorLoop('demo', config.SIMULATOR_INTERVAL_MS);
+const app = createApp({ simulator });
 const server = http.createServer(app);
 
 server.listen(config.PORT, '0.0.0.0', () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'krikbuzz server listening');
+  if (config.SIMULATOR_ENABLED) {
+    simulator.start().catch((err) => logger.error({ err }, 'simulator failed to start'));
+  }
 });
 
 let shuttingDown = false;
@@ -23,6 +29,7 @@ function shutdown(signal: NodeJS.Signals) {
     process.exit(1);
   }, 10_000);
   force.unref();
+  void simulator.stop(); // no new ticks; a running tick finishes its transaction
   server.close(async (err) => {
     await disconnectPrisma().catch(() => undefined);
     if (err) {

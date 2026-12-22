@@ -1,9 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app';
+import { testApp } from '../helpers/app';
 
 describe('GET /api/health', () => {
-  const app = createApp();
+  const { app } = testApp();
 
   it('returns 200 with exactly { status: "ok" }', async () => {
     const res = await request(app).get('/api/health');
@@ -19,7 +19,7 @@ describe('GET /api/health', () => {
 });
 
 describe('error shape', () => {
-  const app = createApp();
+  const { app } = testApp();
 
   it('returns 404 with the standard error shape for an unknown route', async () => {
     const res = await request(app).get('/api/does-not-exist');

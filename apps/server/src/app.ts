@@ -4,15 +4,19 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { config } from './config';
 import { logger } from './lib/logger';
-import { requireAuth, requireRole } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/routes';
+import { matchesRouter } from './modules/matches/routes';
+import type { SimulatorLoop } from './simulator/loop';
+
+export type AppDeps = { simulator: SimulatorLoop };
 
 /**
  * Builds the Express app without listening on a port.
  * index.ts attaches it to an HTTP server; tests hand it straight to supertest.
+ * The simulator is passed in, so tests can give a loop that is not ticking.
  */
-export function createApp() {
+export function createApp(deps: AppDeps) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -48,10 +52,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
 
-  // Temporary proof of server-side role checks. Replaced by POST /api/matches/:id/simulate in Phase 02.
-  app.get('/api/admin/ping', requireAuth, requireRole('ADMIN'), (_req, res) => {
-    res.json({ ok: true });
-  });
+  app.use('/api/matches', matchesRouter(deps.simulator));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

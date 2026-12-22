@@ -1,0 +1,48 @@
+import { Router } from 'express';
+import { notFound } from '../../lib/errors';
+import { prisma } from '../../lib/prisma';
+import { requireAuth, requireRole } from '../../middleware/auth';
+import type { SimulatorLoop } from '../../simulator/loop';
+import { BallsQuery, MatchParams, SimulateBody } from './schemas';
+import { getBallsSince, getMatch, getMatchState, listMatches } from './service';
+
+export function matchesRouter(simulator: SimulatorLoop) {
+  const router = Router();
+
+  router.get('/', async (_req, res) => {
+    res.json({ matches: await listMatches() });
+  });
+
+  router.get('/:id', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    res.json(await getMatch(id));
+  });
+
+  router.get('/:id/state', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    res.json(await getMatchState(id));
+  });
+
+  router.get('/:id/balls', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    const { since, limit } = BallsQuery.parse(req.query);
+    res.json(await getBallsSince(id, since, limit));
+  });
+
+  // Admin only: the role is re-read from the DB by requireAuth on every request.
+  router.post('/:id/simulate', requireAuth, requireRole('ADMIN'), async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    const { action } = SimulateBody.parse(req.body ?? {});
+    if (id !== simulator.matchId) throw notFound(`Match ${id} is not simulated`);
+
+    if (action === 'step') await simulator.step();
+    if (action === 'pause') await simulator.pause();
+    if (action === 'resume') await simulator.resume();
+    if (action === 'reset') await simulator.reset();
+
+    const match = await prisma.match.findUniqueOrThrow({ where: { id }, select: { lastSeq: true, status: true } });
+    res.json({ ok: true, action, lastSeq: match.lastSeq, status: match.status });
+  });
+
+  return router;
+}

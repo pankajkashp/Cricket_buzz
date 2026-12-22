@@ -1,11 +1,11 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
+import { testApp } from '../helpers/app';
 import { createUser, resetDb } from '../helpers/db';
 
-const app = createApp();
+const { app } = testApp();
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
@@ -114,22 +114,5 @@ describe('Bearer auth and roles', () => {
     await prisma.user.deleteMany();
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(401);
-  });
-
-  it('admin-only route: no token 401, fan 403, admin 200', async () => {
-    const anon = await request(app).get('/api/admin/ping');
-    const fanRes = await request(app).get('/api/admin/ping').set('Authorization', `Bearer ${await tokenFor('FAN')}`);
-    const adminRes = await request(app).get('/api/admin/ping').set('Authorization', `Bearer ${await tokenFor('ADMIN')}`);
-    expect(anon.status).toBe(401);
-    expect(fanRes.status).toBe(403);
-    expect(fanRes.body.error.code).toBe('FORBIDDEN');
-    expect(adminRes.status).toBe(200);
-  });
-
-  it('uses the role from the database, not from the token', async () => {
-    const token = await tokenFor('ADMIN');
-    await prisma.user.update({ where: { email: 'admin@example.com' }, data: { role: 'FAN' } });
-    const res = await request(app).get('/api/admin/ping').set('Authorization', `Bearer ${token}`);
-    expect(res.status).toBe(403);
   });
 });
