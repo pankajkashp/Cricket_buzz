@@ -5,11 +5,14 @@ import { pinoHttp } from 'pino-http';
 import { config } from './config';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { apiLimiter } from './middleware/rateLimit';
 import { authRouter } from './modules/auth/routes';
+import { requireAuth, requireRole } from './middleware/auth';
 import { matchesRouter } from './modules/matches/routes';
+import type { Hub } from './realtime/hub';
 import type { SimulatorLoop } from './simulator/loop';
 
-export type AppDeps = { simulator: SimulatorLoop };
+export type AppDeps = { simulator: SimulatorLoop; hub: Hub };
 
 /**
  * Builds the Express app without listening on a port.
@@ -50,9 +53,14 @@ export function createApp(deps: AppDeps) {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api', apiLimiter);
   app.use('/api/auth', authRouter);
 
   app.use('/api/matches', matchesRouter(deps.simulator));
+
+  app.get('/api/metrics', requireAuth, requireRole('ADMIN'), (_req, res) => {
+    res.json(deps.hub.metrics());
+  });
 
   app.use(notFoundHandler);
   app.use(errorHandler);

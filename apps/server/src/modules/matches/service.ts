@@ -1,9 +1,9 @@
-import { toBallDTO } from '../../cricket/ballDto';
 import { currentInnings } from '../../cricket/engine';
 import { ballLabel, oversText } from '../../cricket/scorecard';
 import type { GameState } from '../../cricket/types';
 import { notFound } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
+import { loadBalls } from './balls';
 import { displayOver, scorecardView } from './scorecardView';
 
 const teamSelect = { id: true, name: true, shortName: true, colour: true } as const;
@@ -98,24 +98,6 @@ export async function getMatchState(id: string) {
 /** Balls with seq > since, ascending, at most `limit`; hasMore tells the client to ask again from nextSince. */
 export async function getBallsSince(id: string, since: number, limit: number) {
   await getMatchOr404(id);
-  const rows = await prisma.ball.findMany({
-    where: { matchId: id, seq: { gt: since } },
-    orderBy: { seq: 'asc' },
-    take: limit + 1, // one extra row tells us whether more exist
-    include: { inningsRow: { select: { target: true } }, game: { select: { result: true } } },
-  });
-  const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
-
-  const ids = new Set(page.flatMap((b) => [b.strikerId, b.nonStrikerId, b.bowlerId, b.dismissedId ?? b.strikerId]));
-  const players = await prisma.player.findMany({ where: { id: { in: [...ids] } }, select: { id: true, name: true } });
-  const names = new Map(players.map((p) => [p.id, p.name]));
-
-  return {
-    balls: page.map((b) =>
-      toBallDTO({ ...b, target: b.inningsRow.target, result: b.game.result }, (pid) => names.get(pid) ?? pid),
-    ),
-    hasMore,
-    nextSince: page.at(-1)?.seq ?? since,
-  };
+  const { balls, hasMore } = await loadBalls(id, since, limit);
+  return { balls, hasMore, nextSince: balls.at(-1)?.seq ?? since };
 }

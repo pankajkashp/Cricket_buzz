@@ -21,6 +21,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.8",
     "@types/supertest": "^7.2.1",
+    "@types/ws": "^8.18.2",
     "pino-pretty": "^13.2.0",
     "prisma": "^6.19.3",
     "supertest": "^7.3.2",
@@ -36,9 +37,11 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "prisma": {
