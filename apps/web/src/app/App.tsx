@@ -1,8 +1,12 @@
 import { Route, Routes } from 'react-router';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { Toast } from '../components/Toast';
+import { AdminPage } from '../pages/AdminPage';
 import { AuthPage } from '../pages/AuthPage';
 import { HomePage } from '../pages/HomePage';
 import { MatchPage } from '../pages/MatchPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { ProfilePage } from '../pages/ProfilePage';
 import { TopBar } from './TopBar';
 
 export function App() {
@@ -12,13 +16,18 @@ export function App() {
         Skip to content
       </a>
       <TopBar />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<AuthPage key="login" mode="login" />} />
-        <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
-        <Route path="/match/:id" element={<MatchPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <ErrorBoundary>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+          <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
+          <Route path="/match/:id/:tab?" element={<MatchPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </ErrorBoundary>
+      <Toast />
     </>
   );
 }

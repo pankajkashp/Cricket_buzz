@@ -15,3 +15,20 @@ export type MatchState = { matchId: string; status: 'LIVE' | 'PAUSED'; lastSeq: 
 export type CommentaryLine = { seq: number; text: string };
 /** Any message on the socket that is not a ball. */
 export type FeedMessage = { type: string } & Record<string, unknown>;
+export type Bucket = '0-5' | '6-10' | '11+';
+export type Prediction = {
+  id: string;
+  gameId: string;
+  gameNumber: number;
+  innings: number;
+  over: number;
+  bucket: Bucket;
+  status: 'PENDING' | 'SCORED' | 'VOID';
+  actualRuns: number | null;
+  points: number;
+};
+export type Rank = { rank: number; userId: string; name: string; points: number; predictions: number; exact: number; accuracy: number };
+export type Leaderboard = { leaderboard: Rank[]; me?: Rank | null };
+export type ChatMessage = { id: string; text: string; createdAt: string; user: { id: string; name: string } };
+export type OverTotal = { innings: number; over: number; runs: number; wickets: number; boundary: boolean };
+export type Answer = { answer: string; intent: string; evidence: { seq: number; over: string; text: string }[] };

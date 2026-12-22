@@ -9,9 +9,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "images": "node scripts/images.ts",
-    "shots": "node scripts/shots.ts"
+    "shots": "node scripts/shots.ts",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -24,11 +27,13 @@
   "dependencies": {
     "@fontsource/archivo": "^5.3.1",
     "@fontsource/saira-condensed": "^5.3.1",
+    "@radix-ui/react-tabs": "^1.2.6",
     "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.95.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5",
+    "recharts": "^3.11.3",
     "zustand": "^5.1.1"
   }
 }

@@ -19,7 +19,7 @@ export function BallChip({ label, small = false, fresh = false }: { label: strin
   const look = isExtra ? 'chip-extra' : (LOOK[label] ?? '');
   const [, before = '', word = '', after = ''] = /^(\d*)([a-z]*)(\d*)$/.exec(label) ?? [];
   return (
-    <span role="img" aria-label={describeBall(label)} className={`chip ${look} ${small ? 'chip-small' : ''} ${fresh ? 'pop-in' : ''}`}>
+    <span role="img" aria-label={describeBall(label)} className={`chip ${look} ${small ? 'chip-small' : ''} ${fresh ? 'pop-in chip-fresh' : ''}`}>
       {label !== '0' && (
         <span aria-hidden>
           {word ? (

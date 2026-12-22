@@ -14,6 +14,7 @@
   --wkt: #ff4433; /* wicket and errors */
   --extra: #ff8a3d; /* wide, no-ball */
   --on-fill: #0f0d0b;
+  --bar: #6f675c; /* ordinary bars in a chart */
   color-scheme: dark;
 }
 /* The day values are needed twice: chosen by hand, or by the device while the choice is Auto. */
@@ -30,6 +31,7 @@
   --wkt: #c42a1c;
   --extra: #a84a00;
   --on-fill: #ffffff;
+  --bar: #9c9384;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -46,6 +48,7 @@
     --wkt: #c42a1c;
     --extra: #a84a00;
     --on-fill: #ffffff;
+    --bar: #9c9384;
     color-scheme: light;
   }
 }
@@ -187,7 +190,169 @@
     opacity: 0.6;
   }
 
+  /* A new four or six sends out one ring; a wicket draws one line under the score. */
+  .chip-fresh.chip-four,
+  .chip-fresh.chip-six {
+    position: relative;
+  }
+  .chip-fresh.chip-four::before,
+  .chip-fresh.chip-six::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-color: inherit;
+    opacity: 0;
+    animation: ring 400ms ease-out;
+  }
+  .wicket-sweep {
+    position: absolute;
+    inset: auto 0 2px;
+    height: 4px;
+    background: var(--wkt);
+    transform: scaleX(0);
+    animation: sweep 500ms ease-out;
+  }
+
+  /* Tabs: a bar for the thumb on a phone, a row of headings on a wide screen */
+  .tab-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab-bar-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    height: 56px;
+    color: var(--muted);
+    font: 600 12px/1.2 var(--font-sans);
+  }
+  .tab-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-row-item {
+    position: relative;
+    min-height: 44px;
+    color: var(--muted);
+    font: italic 800 24px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .tab-bar-item[data-state='active'],
+  .tab-row-item[data-state='active'] {
+    color: var(--text);
+  }
+  .tab-bar-item[data-state='active']::before,
+  .tab-row-item[data-state='active']::before {
+    content: '';
+    position: absolute;
+    height: 3px;
+    background: var(--live);
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  }
+  .tab-bar-item[data-state='active']::before {
+    inset: -1px 25% auto;
+  }
+  .tab-row-item[data-state='active']::before {
+    inset: auto 0 -1px;
+  }
+
+  /* Chat and Ask fill the free height: the list scrolls, the input stays. 224px = top bar, score line, tab bar, gaps. */
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: calc(var(--visible-height, 100dvh) - 224px - env(safe-area-inset-bottom));
+    min-height: 260px;
+  }
+  @media (width >= 64rem) {
+    .side-panel {
+      height: calc(100dvh - 140px);
+    }
+    .column-scroll {
+      position: sticky;
+      top: 16px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-table tr {
+    border-bottom: 1px solid var(--line);
+  }
+  .score-table th,
+  .score-table td {
+    padding: 8px 0 8px 10px;
+    text-align: right;
+    font-size: 14px;
+  }
+  .score-table th:first-child {
+    max-width: 0;
+    width: 60%;
+    padding-left: 4px;
+    text-align: left;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .score-table td:last-child,
+  .score-table th:last-child {
+    padding-right: 4px;
+  }
+  .score-table thead th {
+    font: 700 13px/1.2 var(--font-display);
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .score-table abbr {
+    text-decoration: none;
+  }
+
   /* Controls */
+  .bucket {
+    min-height: 60px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--raise);
+    font: italic 800 24px/1.1 var(--font-display);
+    transition: opacity 200ms;
+  }
+  .bucket small {
+    display: block;
+    font: 600 12px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .bucket:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .bucket[aria-pressed='true'] {
+    opacity: 1;
+    background: var(--live);
+    border-color: var(--live);
+    color: var(--on-fill);
+  }
+  .bucket[aria-pressed='true'] small {
+    color: inherit;
+  }
   .button {
     display: inline-flex;
     align-items: center;
@@ -199,6 +364,7 @@
     background: var(--live);
     color: var(--on-fill);
     font: 600 16px/1 var(--font-sans);
+    white-space: nowrap;
   }
   .button:disabled {
     opacity: 0.6;
@@ -260,6 +426,33 @@
 @keyframes pop-in {
   from {
     transform: scale(0.6);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  50% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  51% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  to {
+    transform: scaleX(0);
+    transform-origin: right;
   }
 }
 @keyframes appear {

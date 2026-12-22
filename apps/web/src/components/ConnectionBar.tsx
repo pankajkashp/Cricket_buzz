@@ -9,9 +9,10 @@ export function ConnectionBar() {
   let text = '';
   if (connection === 'offline') text = `You are offline.${from}`;
   else if (connection === 'reconnecting') text = `Reconnecting.${from}`;
-  else if (caughtUp !== null) text = caughtUp === 0 ? 'Back live. You missed nothing.' : `Back live. Caught up ${caughtUp} ${caughtUp === 1 ? 'ball' : 'balls'}.`;
+  else if (caughtUp !== null)
+    text = caughtUp === 0 ? 'Back live. You missed nothing.' : `Back live. Caught up ${caughtUp} ${caughtUp === 1 ? 'ball' : 'balls'}.`;
   return (
-    <div role="status">
+    <div role="status" className="empty:-mt-3 lg:empty:-mt-4">
       {text && <p className={`appear border-l-2 bg-surface px-3 py-2 text-sm ${connection === 'live' ? 'border-live' : 'border-extra'}`}>{text}</p>}
     </div>
   );

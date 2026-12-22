@@ -3,15 +3,17 @@ import { useEffect, useState } from 'react';
 import { api, type ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { MatchSocket } from '../lib/matchSocket';
-import type { BallDTO, CommentaryLine, MatchState } from '../lib/types';
+import { resultText } from '../lib/picks';
+import { handleSocketMessage, keys } from '../lib/queries';
+import type { BallDTO, CommentaryLine, MatchState, Prediction } from '../lib/types';
 import { needsResync } from './applyBall';
 import { saveLastScore, useMatch } from './match';
+import { showToast } from './toast';
 
 const FIRST_BALLS = 60;
 const CAUGHT_UP_MS = 5000;
 
-const fetchBalls = (matchId: string, since: number) =>
-  api<{ balls: BallDTO[] }>(`/matches/${matchId}/balls?since=${since}`).then((r) => r.balls);
+const fetchBalls = (matchId: string, since: number) => api<{ balls: BallDTO[] }>(`/matches/${matchId}/balls?since=${since}`).then((r) => r.balls);
 
 /**
  * Keeps the store in step with one match while the page is open:
@@ -39,7 +41,13 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
     /** Waits a random moment first: all fans see the over end together, and must not all ask together. */
     const resync = () => {
       clearTimeout(resyncTimer);
-      resyncTimer = setTimeout(() => void loadState().then(saveLastScore).catch(() => undefined), 100 + Math.random() * 500);
+      resyncTimer = setTimeout(
+        () =>
+          void loadState()
+            .then(saveLastScore)
+            .catch(() => undefined),
+        100 + Math.random() * 500,
+      );
     };
 
     /** The socket replays balls but not commentary, so every time we go live we load the lines of the balls we show. */
@@ -70,11 +78,17 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
           const before = useMatch.getState().state;
           store.addBalls([ball]);
           if (before && needsResync(before, ball)) resync();
+          if (ball.events.overEnd || ball.events.inningsEnd) void queries.invalidateQueries({ queryKey: keys.overs(matchId) });
         },
         onMessage(msg) {
           if (msg.type === 'commentary') store.addCommentary([msg as unknown as CommentaryLine]);
-          if (msg.type === 'leaderboard') void queries.invalidateQueries({ queryKey: ['leaderboard', matchId] });
-          if (msg.type === 'prediction_scored') void queries.invalidateQueries({ queryKey: ['predictions', matchId] });
+          handleSocketMessage(queries, matchId, msg);
+          if (msg.type === 'prediction_scored') {
+            const p = msg as unknown as Prediction;
+            showToast(
+              p.status === 'VOID' ? `Over ${p.over + 1} never happened. Your pick is void.` : `Over ${p.over + 1}: ${resultText(p)}. +${p.points}`,
+            );
+          }
         },
         onStatus(connection) {
           set({ connection });
@@ -85,6 +99,8 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
           clearTimeout(caughtUpTimer);
           caughtUpTimer = setTimeout(() => set({ caughtUp: null }), CAUGHT_UP_MS);
           resync();
+          // Chat, results and ranks that were sent while we were away.
+          for (const key of [keys.chat, keys.predictions, keys.leaderboard, keys.overs]) void queries.invalidateQueries({ queryKey: key(matchId) });
         },
       });
       socket.connect();

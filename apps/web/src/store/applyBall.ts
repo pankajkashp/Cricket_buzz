@@ -40,7 +40,12 @@ function nextStriker(ball: BallDTO): string {
 function overAfter(over: ThisOver | null, ball: BallDTO): ThisOver {
   const chip = {
     seq: ball.seq,
-    label: ballLabel({ batRuns: ball.batRuns, extraType: ball.extra?.type ?? null, extraRuns: ball.extra?.runs ?? 0, isWicket: ball.wicket !== null }),
+    label: ballLabel({
+      batRuns: ball.batRuns,
+      extraType: ball.extra?.type ?? null,
+      extraRuns: ball.extra?.runs ?? 0,
+      isWicket: ball.wicket !== null,
+    }),
     isWicket: ball.wicket !== null,
     extraType: ball.extra?.type ?? null,
     totalRuns: ball.totalRuns,
@@ -80,13 +85,20 @@ export function applyBall(state: MatchState, ball: BallDTO): MatchState {
       : { runs: inn.partnership.runs + ball.totalRuns, balls: inn.partnership.balls + (ball.extra?.type === 'WIDE' ? 0 : 1) },
   };
   const innings = game.innings.map((i) => (i === inn ? next : i));
-  const after: Game = { ...game, innings, thisOver: overAfter(game.thisOver, ball), result: ball.result ?? game.result, status: events.gameEnd ? 'COMPLETED' : game.status };
+  const after: Game = {
+    ...game,
+    innings,
+    thisOver: overAfter(game.thisOver, ball),
+    result: ball.result ?? game.result,
+    status: events.gameEnd ? 'COMPLETED' : game.status,
+  };
   return { ...state, lastSeq: ball.seq, game: after };
 }
 
 /** True after balls whose full effect only the server knows. */
 export function needsResync(state: MatchState, ball: BallDTO): boolean {
   const { overEnd, inningsEnd } = ball.events;
+  const newOver = state.game?.thisOver?.over !== ball.over; // the open prediction moves on
   const newBowler = !state.game?.innings[ball.innings - 1]?.bowling.some((b) => b.id === ball.bowler.id);
-  return overEnd || inningsEnd || ball.wicket !== null || ball.extra !== null || newBowler || state.game?.id !== ball.gameId;
+  return overEnd || inningsEnd || ball.wicket !== null || ball.extra !== null || newOver || newBowler || state.game?.id !== ball.gameId;
 }

@@ -77,8 +77,27 @@ function shownInnings(state: MatchState) {
   return { game, inn, team: game.teams.find((t) => t.id === inn.battingTeamId)! };
 }
 
+/** One line, 64 px: for the phone tabs that need the room, and while the feed is scrolled. */
+export function CompactScore({ state }: { state: MatchState }) {
+  const { game, inn, team } = shownInnings(state);
+  return (
+    <section aria-label="Score" className="sticky top-0 z-20 -mx-3 flex h-16 items-center gap-3 border-b border-line bg-surface px-4">
+      <p className="font-display text-[26px] font-extrabold italic leading-none tabular-nums">
+        {team.shortName} {inn.runs}-{inn.wickets}
+      </p>
+      <p className="font-display font-bold tabular-nums text-muted">{inn.overs}</p>
+      <div className="ml-auto flex gap-1">
+        {game.thisOver?.balls.slice(-5).map((b) => (
+          <BallChip key={b.seq} label={b.label} small />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Scoreboard({ state }: { state: MatchState }) {
   const connection = useMatch((s) => s.connection);
+  const last = useMatch((s) => s.balls.at(-1));
   const card = useRef<HTMLElement>(null);
   const [scrolledAway, setScrolledAway] = useState(false);
 
@@ -108,8 +127,9 @@ export function Scoreboard({ state }: { state: MatchState }) {
             <span className="sr-only">
               {inn.runs} for {inn.wickets} after {inn.overs} overs
             </span>
-            <span className="score">
+            <span className="score relative">
               <RollingNumber value={score} />
+              {last?.wicket && last.seq === state.lastSeq && <span key={last.seq} aria-hidden className="wicket-sweep" />}
             </span>
             <span aria-hidden className="font-display text-lg font-bold tabular-nums text-muted">
               {inn.overs}
@@ -132,14 +152,8 @@ export function Scoreboard({ state }: { state: MatchState }) {
 
       {/* Phone only: a small copy that stays on screen while the feed scrolls. Screen readers have the card above. */}
       {scrolledAway && (
-        <div aria-hidden className="appear fixed inset-x-0 top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
-          <span className="font-display text-[26px] font-extrabold italic leading-none tabular-nums">
-            {team.shortName} {score}
-          </span>
-          <span className="font-display font-bold tabular-nums text-muted">{inn.overs}</span>
-          <span className="ml-auto flex gap-1 overflow-hidden">
-            {game.thisOver?.balls.slice(-5).map((b) => <BallChip key={b.seq} label={b.label} small />)}
-          </span>
+        <div aria-hidden className="appear fixed inset-x-0 top-0 z-20 px-3 lg:hidden">
+          <CompactScore state={state} />
         </div>
       )}
     </>

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { api, type ApiError } from '../lib/api';
+import { api, DEMO_MATCH, type ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type { User } from '../lib/types';
 
@@ -31,7 +31,14 @@ function Field({ name, label, error, ...input }: { name: keyof Values; label: st
       <label htmlFor={name} className="font-semibold">
         {label}
       </label>
-      <input id={name} name={name} className="field" aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...input} />
+      <input
+        id={name}
+        name={name}
+        className="field"
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        {...input}
+      />
       {error && (
         <p id={`${name}-error`} className="text-sm text-wkt">
           {error}
@@ -46,7 +53,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { session, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/match/demo';
+  const from = (location.state as { from?: string } | null)?.from ?? `/match/${DEMO_MATCH}`;
   const [errors, setErrors] = useState<Errors>({});
 
   const submit = useMutation<{ token: string; user: User }, ApiError, Values>({

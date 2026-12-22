@@ -15,10 +15,14 @@ export function OverStrip({ over, bowler }: { over: ThisOver | null; bowler: str
           {bowler && <span className="text-text"> {bowler}</span>}
         </h3>
         <span className="font-display text-lg font-extrabold leading-none tabular-nums">
-          {over?.runs ?? 0} <span className="label">runs</span>
+          {over?.runs ?? 0} <span className="label">{over?.runs === 1 ? 'run' : 'runs'}</span>
         </span>
       </div>
-      <div role="img" aria-label={`${title}: ${balls.map((b) => describeBall(b.label)).join(', ') || 'no ball bowled yet'}`} className="flex flex-wrap gap-2">
+      <div
+        role="img"
+        aria-label={`${title}: ${balls.map((b) => describeBall(b.label)).join(', ') || 'no ball bowled yet'}`}
+        className="flex flex-wrap gap-2"
+      >
         {balls.map((b, i) => (
           <BallChip key={b.seq} label={b.label} fresh={i === balls.length - 1} />
         ))}

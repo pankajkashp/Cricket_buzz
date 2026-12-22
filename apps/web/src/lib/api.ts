@@ -1,5 +1,8 @@
 import { useAuth } from './auth';
 
+/** The match our simulator keeps live. */
+export const DEMO_MATCH = 'demo';
+
 /** Every failed request becomes one of these. status 0 = the server could not be reached. */
 export class ApiError extends Error {
   constructor(

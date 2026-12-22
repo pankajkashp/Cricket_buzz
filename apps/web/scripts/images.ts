@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const file = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const font = readFileSync(fileURLToPath(import.meta.resolve('@fontsource/saira-condensed/files/saira-condensed-latin-800-normal.woff2'))).toString('base64');
+const font = readFileSync(fileURLToPath(import.meta.resolve('@fontsource/saira-condensed/files/saira-condensed-latin-800-normal.woff2'))).toString(
+  'base64',
+);
 const icon = readFileSync(file('public/icon.svg'), 'utf8');
 
 const chip = (text: string, fill: string, ink = '#0F0D0B') =>
@@ -26,6 +28,7 @@ const shoot = async (html: string, width: number, height: number, out: string) =
   await page.screenshot({ path: file(out) });
   await page.close();
 };
-for (const size of [192, 512]) await shoot(`<style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>${icon}`, size, size, `public/icon-${size}.png`);
+for (const size of [192, 512])
+  await shoot(`<style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>${icon}`, size, size, `public/icon-${size}.png`);
 await shoot(share, 1200, 630, 'public/og.png');
 await browser.close();

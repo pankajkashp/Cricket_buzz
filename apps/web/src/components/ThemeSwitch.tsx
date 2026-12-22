@@ -10,7 +10,13 @@ export function ThemeSwitch() {
   const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]!;
   const Icon = ICON[theme] ?? SunMoon;
   return (
-    <button type="button" onClick={() => choose(next)} className="grid size-11 place-items-center" aria-label={`Theme: ${NAME[theme]}. Change to ${NAME[next]}`} title={`Theme: ${NAME[theme]}`}>
+    <button
+      type="button"
+      onClick={() => choose(next)}
+      className="grid size-11 place-items-center"
+      aria-label={`Theme: ${NAME[theme]}. Change to ${NAME[next]}`}
+      title={`Theme: ${NAME[theme]}`}
+    >
       <Icon size={20} aria-hidden />
     </button>
   );
