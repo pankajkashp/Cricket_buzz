@@ -130,3 +130,7 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
 - **A fan opens `/admin`?** They see a short notice. That is only for clarity: the server reads the role from the database on every admin
   request and answers 403.
 - **Why are the charts a separate file?** Recharts is as big as the rest of the app. It loads only with the scorecard.
+- **What is the ball that runs along the pitch?** A picture between two balls, in CSS. When a ball arrives, the new React `key` restarts it: one
+  second for the shot and its result, then the run-up. It never delays the score. `components/Pitch.tsx`
+- **How are old overs shown in one line?** `lib/overs.ts` groups the loaded balls by innings and over. If the first balls of the oldest over
+  are not loaded, that over is left out, because its total would be wrong.

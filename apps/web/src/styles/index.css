@@ -68,7 +68,8 @@
   --color-wkt: var(--wkt);
   --color-extra: var(--extra);
   --color-on-fill: var(--on-fill);
-  --color-white: #ffffff; /* only on team colours */
+  --color-white: #ffffff; /* these two only on team colours */
+  --color-black: #000000;
   --font-sans: 'Archivo', system-ui, sans-serif;
   --font-display: 'Saira Condensed', 'Arial Narrow', sans-serif;
   --radius-card: 10px;
@@ -147,12 +148,10 @@
     height: 32px;
     font-size: 15px;
   }
-  .chip-dot::after {
-    content: '';
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--muted);
+  .chip-tiny {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
   }
   .chip-four {
     background: var(--four);
@@ -164,7 +163,7 @@
     border-color: var(--six);
     color: var(--on-fill);
   }
-  .chip-six:not(.chip-small) {
+  .chip-six:not(.chip-small, .chip-tiny) {
     box-shadow:
       0 0 0 3px var(--raise),
       0 0 0 5px var(--six);
@@ -178,6 +177,9 @@
     border: 1.5px dashed var(--extra);
     color: var(--extra);
     font-size: 14px;
+  }
+  .chip-tiny.chip-extra {
+    font-size: 11px;
   }
   .chip-extra sup {
     font-size: 9px;
@@ -213,6 +215,94 @@
     background: var(--wkt);
     transform: scaleX(0);
     animation: sweep 500ms ease-out;
+  }
+
+  @media (width >= 64rem) {
+    .hero-side {
+      clip-path: polygon(56px 0, 100% 0, 100% 100%, 0 100%);
+      margin-right: calc(min(0px, (1280px - 100vw) / 2)); /* its colour runs to the edge of the screen */
+    }
+  }
+
+  /* Text and signals on a team colour are the same day and night. */
+  .on-team {
+    --live: #c6f432;
+    --on-fill: #0f0d0b;
+    color: var(--color-white);
+  }
+
+  /* The pitch: 1 s for the shot and its result, then 1.4 s run-up. Together a little less than the 2.5 s between balls. */
+  .pitch {
+    position: relative;
+    height: 64px;
+    overflow: hidden;
+    container-type: inline-size;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .pitch::before {
+    /* the mown strip between the two creases */
+    content: '';
+    position: absolute;
+    inset: auto 40px 8px;
+    height: 6px;
+    background: var(--line);
+    border-inline: 2px solid var(--muted);
+  }
+  .pitch-stumps {
+    position: absolute;
+    bottom: 8px;
+    height: 28px;
+    transform-origin: bottom;
+  }
+  .pitch-bowled {
+    color: var(--wkt);
+    animation: bowled 500ms ease-out;
+  }
+  .pitch-text {
+    position: absolute;
+    inset: 5px 36px auto;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pitch-result {
+    color: var(--text);
+    animation: leave 200ms 900ms forwards;
+  }
+  .pitch-next {
+    font-size: 14px;
+    line-height: 22px;
+    opacity: 0;
+    animation: arrive 200ms 1100ms forwards;
+  }
+  .pitch-ball {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text);
+    opacity: 0;
+  }
+  .pitch-delivery {
+    animation: delivery 1400ms 1000ms cubic-bezier(0.6, 0.1, 0.9, 0.7) forwards;
+  }
+  .hit-none {
+    animation: hit-none 700ms ease-out;
+  }
+  .hit-run {
+    animation: hit-run 800ms ease-out;
+  }
+  .hit-four {
+    background: var(--four);
+    animation: hit-four 700ms ease-out;
+  }
+  .hit-six {
+    background: var(--six);
+    animation: hit-six 800ms ease-out;
   }
 
   /* Tabs: a bar for the thumb on a phone, a row of headings on a wide screen */
@@ -426,6 +516,78 @@
 @keyframes pop-in {
   from {
     transform: scale(0.6);
+  }
+}
+/* 100cqw = the width of the pitch; the batter's stumps are 40px from its right end. */
+@keyframes delivery {
+  0% {
+    transform: translate(40px, -8px);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(40cqw, -6px);
+  }
+  78% {
+    transform: translate(72cqw, 0);
+  }
+  100% {
+    transform: translate(calc(100cqw - 56px), -8px);
+    opacity: 1;
+  }
+}
+@keyframes hit-none {
+  from {
+    transform: translate(calc(100cqw - 56px), -8px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(100cqw - 76px), 0);
+    opacity: 0;
+  }
+}
+@keyframes hit-run {
+  from {
+    transform: translate(calc(100cqw - 56px), -8px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(100cqw - 160px), 0);
+    opacity: 0;
+  }
+}
+@keyframes hit-four {
+  from {
+    transform: translate(calc(100cqw - 56px), -8px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-20px, 0);
+    opacity: 1;
+  }
+}
+@keyframes hit-six {
+  from {
+    transform: translate(calc(100cqw - 56px), -8px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(50cqw, -70px);
+    opacity: 1;
+  }
+}
+@keyframes bowled {
+  40% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes arrive {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
   }
 }
 @keyframes ring {

@@ -1,13 +1,10 @@
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { ballLabel } from '../../../server/src/cricket/scorecard';
+import { finishedOvers, type Over } from '../lib/overs';
 import type { BallDTO } from '../lib/types';
 import { useMatch } from '../store/match';
-import { BallChip } from './BallChip';
+import { BallChip, labelOf } from './BallChip';
 import { EmptyState } from './states';
-
-const labelOf = (b: BallDTO) =>
-  ballLabel({ batRuns: b.batRuns, extraType: b.extra?.type ?? null, extraRuns: b.extra?.runs ?? 0, isWicket: b.wicket !== null });
 
 function FeedRow({ ball, text }: { ball: BallDTO; text: string | undefined }) {
   const label = labelOf(ball);
@@ -18,7 +15,7 @@ function FeedRow({ ball, text }: { ball: BallDTO; text: string | undefined }) {
       <span className="pt-1.5 font-display font-bold tabular-nums text-muted">
         {ball.over}.{ball.ballInOver}
       </span>
-      <BallChip label={label} small />
+      <BallChip label={label} size="small" />
       <div className="min-w-0 pt-1">
         {ball.wicket && <span className="tag slant mb-1 bg-wkt">WICKET</span>}
         {ball.batRuns === 6 && <span className="tag slant mb-1 bg-six">SIX</span>}
@@ -65,19 +62,60 @@ function NewBalls({ lastSeq }: { lastSeq: number }) {
   );
 }
 
+/** One finished over in one line; a tap opens its balls with their commentary. */
+function OverRow({ over }: { over: Over }) {
+  const commentary = useMatch((s) => s.commentary);
+  const [open, setOpen] = useState(false);
+  const { score } = over.balls.at(-1)!;
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid min-h-14 w-full grid-cols-[28px_1fr_auto_18px] items-center gap-3 py-2 text-left"
+      >
+        <span className="figure">
+          <span className="sr-only">Over </span>
+          {over.over + 1}
+        </span>
+        <span className="flex flex-wrap gap-1">
+          {over.balls.map((b) => (
+            <BallChip key={b.seq} label={labelOf(b)} size="tiny" />
+          ))}
+        </span>
+        <span className="text-right leading-tight">
+          <span className="font-display text-lg font-extrabold tabular-nums">{over.runs}</span>
+          <span className="block text-[13px] tabular-nums text-muted">
+            {score.runs}-{score.wickets}
+          </span>
+        </span>
+        <ChevronDown size={18} aria-hidden className={open ? 'rotate-180 text-muted' : 'text-muted'} />
+      </button>
+      {open && (
+        <ol className="divide-y divide-line border-t border-line bg-surface">
+          {over.balls.toReversed().map((b) => (
+            <FeedRow key={b.seq} ball={b} text={commentary[b.seq]} />
+          ))}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+const LATEST = 5;
+
 export function Feed() {
   const balls = useMatch((s) => s.balls);
   const commentary = useMatch((s) => s.commentary);
+  const teams = useMatch((s) => s.state?.game);
   const loading = useMatch((s) => s.connection === 'connecting');
   if (balls.length === 0) {
     if (loading) return <div role="status" aria-label="Loading the balls" className="skeleton h-96" />;
     return <EmptyState title="No ball bowled yet">The first one appears here by itself.</EmptyState>;
   }
-
-  const overRuns = new Map<string, number>();
-  const overKey = (b: BallDTO) => `${b.gameId}-${b.innings}-${b.over}`;
-  for (const b of balls) overRuns.set(overKey(b), (overRuns.get(overKey(b)) ?? 0) + b.totalRuns);
-  const firstShown = overKey(balls[0]!); // this over may have started before the first ball we loaded
+  const overs = finishedOvers(balls);
+  const batting = (innings: number) => teams?.teams.find((t) => t.id === teams.innings[innings - 1]?.battingTeamId)?.name;
 
   return (
     <section aria-labelledby="feed-title">
@@ -86,20 +124,28 @@ export function Feed() {
       </h2>
       <NewBalls lastSeq={balls.at(-1)!.seq} />
       <ol className="divide-y divide-line">
-        {balls.toReversed().flatMap((ball) => [
-          ...(ball.events.overEnd && overKey(ball) !== firstShown
-            ? [
-                <li key={`end-${ball.seq}`} className="label flex items-center justify-between bg-raise px-3 py-2">
-                  <span>End of over {ball.over + 1}</span>
-                  <span className="text-text">
-                    {overRuns.get(overKey(ball))} runs, {ball.score.runs}-{ball.score.wickets}
-                  </span>
-                </li>,
-              ]
-            : []),
-          <FeedRow key={ball.seq} ball={ball} text={commentary[ball.seq]} />,
-        ])}
+        {balls
+          .slice(-LATEST)
+          .reverse()
+          .map((ball) => (
+            <FeedRow key={ball.seq} ball={ball} text={commentary[ball.seq]} />
+          ))}
       </ol>
+      {[2, 1].map((innings) => {
+        const rows = overs.filter((o) => o.innings === innings);
+        return (
+          rows.length > 0 && (
+            <section key={innings} aria-label={`Overs of innings ${innings}`} className="mt-6">
+              <h3 className="heading border-b border-line pb-2">{batting(innings)}, over by over</h3>
+              <ol className="divide-y divide-line">
+                {rows.map((o) => (
+                  <OverRow key={o.key} over={o} />
+                ))}
+              </ol>
+            </section>
+          )
+        );
+      })}
     </section>
   );
 }

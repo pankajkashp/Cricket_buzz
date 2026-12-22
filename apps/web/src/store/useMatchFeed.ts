@@ -10,7 +10,7 @@ import { needsResync } from './applyBall';
 import { saveLastScore, useMatch } from './match';
 import { showToast } from './toast';
 
-const FIRST_BALLS = 60;
+const FIRST_BALLS = 130; // about one innings
 const CAUGHT_UP_MS = 5000;
 
 const fetchBalls = (matchId: string, since: number) => api<{ balls: BallDTO[] }>(`/matches/${matchId}/balls?since=${since}`).then((r) => r.balls);

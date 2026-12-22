@@ -53,7 +53,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { session, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? `/match/${DEMO_MATCH}`;
+  const { from = `/match/${DEMO_MATCH}`, reason } = (location.state ?? {}) as { from?: string; reason?: string };
   const [errors, setErrors] = useState<Errors>({});
 
   const submit = useMutation<{ token: string; user: User }, ApiError, Values>({
@@ -81,6 +81,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <main id="main" className="mx-auto w-full max-w-[420px] px-4 pb-24 pt-8">
       <h1 className="heading text-[38px]">{signup ? 'Create an account' : 'Sign in'}</h1>
+      {reason && <p className="mt-2 text-muted">{reason}</p>}
       <form noValidate onSubmit={onSubmit} className="mt-6 grid gap-4">
         {signup && <Field name="name" label="Name" autoComplete="nickname" maxLength={60} error={errors.name} />}
         <Field name="email" label="Email" type="email" autoComplete="email" error={errors.email} />

@@ -51,6 +51,21 @@ test('ask a question and get an answer from the match', async ({ page }) => {
   await expect(answer).toContainText(/run|target|innings/i, { timeout: 15_000 });
 });
 
+test('a guest sees the live score, the question and the chat, and is asked to sign in', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Fan chat' })).toBeVisible();
+  await page.getByRole('button', { name: '6–10' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('Sign in to lock in 6–10')).toBeVisible();
+});
+
+test('a finished over is one line and opens its balls', async ({ page }) => {
+  await page.goto('/match/demo');
+  const over = page.getByRole('button', { name: /^Over \d+/ }).first();
+  await over.click();
+  await expect(over).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('a fan cannot open the admin page', async ({ page }) => {
   await signUp(page);
   await page.goto('/admin');

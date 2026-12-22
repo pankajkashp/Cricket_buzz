@@ -59,7 +59,7 @@ Measured WCAG contrast (formula, not guessed): every signal is ≥ 5.1 : 1 on Ni
 **Ball chips ("This over" + feed pips):**
 | Ball | Look |
 |---|---|
-| dot | plain chip with a small `--muted` dot (aria-label "dot ball") |
+| dot | plain chip with the stitched seam of a cricket ball in `--muted` (aria-label "dot ball") |
 | 1 / 2 / 3 | plain chip, the number |
 | 4 | filled `--four`, "4" |
 | 6 | filled `--six`, "6", plus a 2 px ring (the only "loud" chip) |
@@ -68,7 +68,7 @@ Measured WCAG contrast (formula, not guessed): every signal is ≥ 5.1 : 1 on Ni
 | upcoming | dashed empty chip |
 The strip header shows the bowler and the over's running total; the feed shows an "End of over N · X runs" divider.
 
-**Team identity:** each fictional team has one tint from the seed data, used **only** as the scorebug flag fill (white text, contrast-checked) and a 3 px bar elsewhere.
+**Team identity:** each fictional team has one tint from the seed data, used as the ground of the score itself (scorebug and the home page board, white text, contrast-checked) and as a 3 px bar elsewhere. So the page changes colour with the batting side.
 
 ### Themes
 - Default **Auto** follows `prefers-color-scheme`; a 3-way control (Auto · Day · Night) overrides it and is saved in `localStorage` (`kb-theme`).
@@ -93,6 +93,7 @@ The strip header shows the bowler and the over's running total; the feed shows a
 3. **Live tab:** the ball-by-ball feed, newest first.
    - Each row: `16.2` in a tabular Saira column, a ball chip, then the commentary text.
    - Wickets get a red 2 px left rule. Boundaries get an amber one.
+   - Only the latest 5 balls are written out. Every finished over is one line of chips with its runs; a tap opens its balls.
    - The AI text fades in under the ball row when it arrives. Before that, a skeleton line is shown.
 4. **Predict tab:**
    - One question: "Over 17 — how many runs?"
@@ -145,6 +146,7 @@ No photos. All visuals are drawn as SVG in our own style:
 | Boundary | the chip gets one ring pulse in its colour | 400 ms, once |
 | Wicket | the score row gets one red underline sweep; the stumps icon tilts 8° and back | 500 ms, once |
 | Prediction lock | the buttons desaturate with a lock icon cross-fade | 200 ms |
+| Between two balls (the pitch) | first second: the shot and its result; then the bowler's run-up to the bat. A picture only, the score never waits for it | 2.4 s |
 | Tab change | cross-fade 120 ms, no sliding pages | |
 
 Rules:

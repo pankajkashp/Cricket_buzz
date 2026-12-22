@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Connection } from '../lib/matchSocket';
 import type { Innings, MatchState } from '../lib/types';
 import { useMatch } from '../store/match';
 import { BallChip } from './BallChip';
 import { LiveTag } from './LiveTag';
+import { Pitch } from './Pitch';
 import { OverStrip } from './OverStrip';
 import { RollingNumber } from './RollingNumber';
 
@@ -70,11 +72,20 @@ function AtTheCrease({ inn }: { inn: Innings }) {
 }
 
 /** The innings to show: the one being played, or the last one when the game is over. */
-function shownInnings(state: MatchState) {
+export function shownInnings(state: MatchState) {
   const game = state.game!;
   const started = game.innings.filter((i) => i.legalBalls > 0 || i.number === 1);
   const inn = started.at(-1)!;
   return { game, inn, team: game.teams.find((t) => t.id === inn.battingTeamId)! };
+}
+
+/** "Rao to Desai" while the match runs; null when no ball is coming (paused, offline, game over). */
+export function nextBall(state: MatchState, connection: Connection): string | null {
+  const { game, inn } = shownInnings(state);
+  if (connection !== 'live' || state.status !== 'LIVE' || game.result || inn.complete) return null;
+  const batter = inn.batting.find((b) => b.onStrike)?.name;
+  const bowler = inn.bowling.find((b) => b.current)?.name;
+  return bowler && batter ? `${bowler} to ${batter}` : 'New over';
 }
 
 /** One line, 64 px: for the phone tabs that need the room, and while the feed is scrolled. */
@@ -88,7 +99,7 @@ export function CompactScore({ state }: { state: MatchState }) {
       <p className="font-display font-bold tabular-nums text-muted">{inn.overs}</p>
       <div className="ml-auto flex gap-1">
         {game.thisOver?.balls.slice(-5).map((b) => (
-          <BallChip key={b.seq} label={b.label} small />
+          <BallChip key={b.seq} label={b.label} size="small" />
         ))}
       </div>
     </section>
@@ -118,8 +129,8 @@ export function Scoreboard({ state }: { state: MatchState }) {
         <h1 className="sr-only">
           {team.name} against {other.name}
         </h1>
-        <div className="flex items-stretch">
-          <div className="slant-end grid content-center py-3 pl-3.5 pr-6 text-white" style={{ background: team.colour }}>
+        <div className="on-team flex items-stretch" style={{ background: team.colour }}>
+          <div className="slant-end grid content-center bg-black/25 py-3 pl-3.5 pr-6">
             <span className="font-display text-[26px] font-extrabold italic leading-none">{team.shortName}</span>
             <span className="text-[13px] leading-tight">v {other.shortName}</span>
           </div>
@@ -131,7 +142,7 @@ export function Scoreboard({ state }: { state: MatchState }) {
               <RollingNumber value={score} />
               {last?.wicket && last.seq === state.lastSeq && <span key={last.seq} aria-hidden className="wicket-sweep" />}
             </span>
-            <span aria-hidden className="font-display text-lg font-bold tabular-nums text-muted">
+            <span aria-hidden className="font-display text-lg font-bold tabular-nums">
               {inn.overs}
             </span>
           </p>
@@ -147,6 +158,7 @@ export function Scoreboard({ state }: { state: MatchState }) {
             <AtTheCrease inn={inn} />
           </>
         )}
+        <Pitch ball={last} next={nextBall(state, connection)} />
         <OverStrip over={game.thisOver} bowler={bowler} />
       </section>
 

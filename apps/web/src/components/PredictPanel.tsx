@@ -1,21 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Lock, Minus, X } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { api, type ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { BUCKETS, resultText, showBucket, streak } from '../lib/picks';
 import { keys, useLeaderboard, usePredictions } from '../lib/queries';
 import type { Bucket, Prediction } from '../lib/types';
 import { useMatch } from '../store/match';
-import { SignInPrompt } from './SignInPrompt';
 import { ErrorState } from './states';
 
 const HINT: Record<Bucket, string> = { '0-5': 'tight', '6-10': 'steady', '11+': 'big over' };
 
 /** One question: how many runs in the next over? */
-function OpenOver({ matchId }: { matchId: string }) {
+export function OpenOver({ matchId }: { matchId: string }) {
   const user = useAuth((s) => s.session?.user);
   const game = useMatch((s) => s.state?.game);
   const queries = useQueryClient();
+  const navigate = useNavigate();
   const picks = usePredictions(matchId);
   const key = keys.predictions(matchId, user?.id);
 
@@ -32,12 +33,19 @@ function OpenOver({ matchId }: { matchId: string }) {
   });
 
   const open = game?.predictionWindow;
-  if (!game || !open) return <p className="text-muted">No over is open right now. The next one opens in a moment.</p>;
+  if (!game) return <div role="status" aria-label="Loading the next over" className="skeleton h-32" />;
+  if (!open) return <p className="text-muted">No over is open right now. The next one opens in a moment.</p>;
 
   const mine = picks.data?.find((p) => p.gameId === game.id && p.innings === open.innings && p.over === open.over);
   const failedHere = submit.error && submit.variables.over === open.over && submit.variables.innings === open.innings;
-  const choose = (bucket: Bucket) =>
+  function choose(bucket: Bucket) {
+    if (!user) {
+      const reason = `Sign in to lock in ${showBucket(bucket)} for over ${open!.over + 1}.`;
+      return void navigate('/login', { state: { from: `/match/${matchId}/predict`, reason } });
+    }
+    if (!game || !open) return;
     submit.mutate({ id: 'new', gameId: game.id, gameNumber: game.number, ...open, bucket, status: 'PENDING', actualRuns: null, points: 0 });
+  }
 
   return (
     <div className="grid gap-3">
@@ -45,25 +53,21 @@ function OpenOver({ matchId }: { matchId: string }) {
         Over {open.over + 1}: how many runs?
         {open.innings !== game.currentInnings && <span className="block text-base">Second innings</span>}
       </h3>
-      {user ? (
-        <div role="group" aria-label={`Runs in over ${open.over + 1}`} className="grid grid-cols-3 gap-2">
-          {BUCKETS.map((bucket) => (
-            <button
-              key={bucket}
-              type="button"
-              className="bucket"
-              aria-pressed={mine?.bucket === bucket}
-              disabled={Boolean(mine) || picks.isPending}
-              onClick={() => choose(bucket)}
-            >
-              {showBucket(bucket)}
-              <small>{HINT[bucket]}</small>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <SignInPrompt>Sign in to make your call.</SignInPrompt>
-      )}
+      <div role="group" aria-label={`Runs in over ${open.over + 1}`} className="grid grid-cols-3 gap-2">
+        {BUCKETS.map((bucket) => (
+          <button
+            key={bucket}
+            type="button"
+            className="bucket"
+            aria-pressed={mine?.bucket === bucket}
+            disabled={Boolean(mine) || (Boolean(user) && picks.isPending)}
+            onClick={() => choose(bucket)}
+          >
+            {showBucket(bucket)}
+            <small>{HINT[bucket]}</small>
+          </button>
+        ))}
+      </div>
       <p role="status" className="flex items-center gap-1.5 text-sm text-muted">
         <Lock size={14} aria-hidden className="flex-none" />
         {mine
