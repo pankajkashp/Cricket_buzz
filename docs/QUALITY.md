@@ -47,7 +47,7 @@ server running with `NODE_ENV=production`.
 Known and accepted:
 - `npm audit` reports 4 high advisories, all inside the Prisma CLI's own config loader (`deepmerge-ts`, `effect`).
   They need hostile config input; ours is our own file, and no request data reaches that code. The offered fix is Prisma 7, a breaking change.
-- Rate limits trust one proxy hop (`trust proxy = 1`). The real number of hops must be checked on Render, otherwise a client could fake its IP.
+- Rate limits find the client IP by counting 3 proxies (`trust proxy = 3`), as measured on Render on 23 Dec. If the host changes its proxies, measure again.
 - Anyone can open many sockets from one IP; only a total cap (5000) exists. Revisit in Phase 11.
 
 ## Predictions under load (Phase 04)
@@ -106,3 +106,13 @@ Known limits:
 - About 100 AI commentary requests a day are roughly 17 minutes of watching. After that every ball has its template line.
 - More than about 10 different questions a minute, or 100 a day, go to Gemini if a key is set, else to keyword matching.
 - The checks prove names, numbers and the outcome. They cannot judge tone: "smashing 67 runs" is wording, not a statistic.
+
+## Live site
+23 Dec 2026, https://krikbuzz-live-wdc8.onrender.com (Render free, Singapore), measured from India.
+
+- 50 WebSocket clients for 50 s: 1000 deliveries, 0 missing, 0 duplicate, 0 out of order; delivery p50 56 ms, p95 157 ms, max 251 ms
+  (the server's timestamp against our clock, so a clock difference is included).
+- Without login: `/simulate`, `/metrics` and `/chat` answer 401. An unsigned token (`alg: none`) answers 401, a 20 kB body 413, broken JSON 400.
+  A WebSocket from another website answers 403.
+- Found and fixed here: with `trust proxy = 1` the limits used the address of a Render proxy, so fans shared one limit. The header
+  has the form "client, Cloudflare, Render", and what a client writes itself stays left of its real address. Now 3 hops are counted.

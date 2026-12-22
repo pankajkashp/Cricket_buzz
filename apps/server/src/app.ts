@@ -28,8 +28,9 @@ export function createApp(deps: AppDeps) {
   const app = express();
 
   app.disable('x-powered-by');
-  // Our host (Render) sits behind one proxy; trust exactly one hop so req.ip is the real client IP.
-  app.set('trust proxy', 1);
+  // On Render a request passes 3 proxies, and X-Forwarded-For reads "client, Cloudflare, Render" (measured, see
+  // docs/QUALITY.md). Counting 3 from the right gives the real client IP; anything a client wrote itself is further left.
+  app.set('trust proxy', 3);
 
   app.use(helmet());
   app.use(
@@ -59,10 +60,6 @@ export function createApp(deps: AppDeps) {
   });
 
   app.use('/api', apiLimiter);
-  // TEMPORARY: shows a caller their own address as we see it, to count the proxies in front of us.
-  app.get('/api/ip', (req, res) => {
-    res.json({ ip: req.ip, forwardedFor: req.headers['x-forwarded-for'] ?? null, cf: req.headers['cf-connecting-ip'] ?? null });
-  });
   app.use('/api/auth', authRouter);
 
   app.use('/api/matches', matchesRouter(deps.simulator));

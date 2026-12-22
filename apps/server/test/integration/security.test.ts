@@ -85,3 +85,14 @@ it('every table has row level security, so the Supabase REST API cannot read it'
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`;
   expect(open).toEqual([]);
 });
+
+it('rate limits count the real client behind our 3 proxies, and a faked X-Forwarded-For changes nothing', async () => {
+  const { app } = testApp();
+  const left = async (forwardedFor: string) => {
+    const res = await request(app).get('/api/matches').set('X-Forwarded-For', forwardedFor);
+    return Number(/remaining=(\d+)/.exec(res.headers.ratelimit as string)![1]);
+  };
+  const first = await left('203.0.113.7, 104.23.0.1, 10.30.0.1');
+  expect(await left('1.1.1.1, 203.0.113.7, 172.71.0.9, 10.24.0.5')).toBe(first - 1); // same fan, faked address, other proxies
+  expect(await left('203.0.113.8, 104.23.0.1, 10.30.0.1')).toBe(first); // another fan has their own limit
+});
