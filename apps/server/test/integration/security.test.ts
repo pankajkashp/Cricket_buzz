@@ -79,3 +79,9 @@ it('sends the protective headers and hides the framework', async () => {
   expect(res.headers['x-content-type-options']).toBe('nosniff');
   expect(res.headers['x-powered-by']).toBeUndefined();
 });
+
+it('every table has row level security, so the Supabase REST API cannot read it', async () => {
+  const open = await prisma.$queryRaw`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`;
+  expect(open).toEqual([]);
+});
