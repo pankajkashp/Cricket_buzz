@@ -34,7 +34,12 @@ export function createApp(deps: AppDeps) {
   // docs/QUALITY.md). Counting 3 from the right gives the real client IP; anything a client wrote itself is further left.
   app.set('trust proxy', 3);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      // Everything the page needs comes from our own address: fonts and styles too, so no other host is allowed.
+      contentSecurityPolicy: { directives: { fontSrc: ["'self'"], styleSrc: ["'self'"], frameAncestors: ["'none'"], connectSrc: ["'self'"] } },
+    }),
+  );
   app.use(
     cors({
       origin(origin, callback) {

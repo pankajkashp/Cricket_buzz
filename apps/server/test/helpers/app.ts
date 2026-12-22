@@ -35,10 +35,10 @@ export function testApp(bus: Bus = new LocalBus(), heartbeatMs?: number) {
 }
 
 /** The same app listening on a random port, for real WebSocket clients. */
-export async function startServer(bus?: Bus, heartbeatMs?: number) {
+export async function startServer(bus?: Bus, heartbeatMs?: number, maxPerIp?: number) {
   const deps = testApp(bus, heartbeatMs);
   const server = http.createServer(deps.app);
-  attachWebSocket(server, deps.hub);
+  attachWebSocket(server, deps.hub, maxPerIp);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   return {

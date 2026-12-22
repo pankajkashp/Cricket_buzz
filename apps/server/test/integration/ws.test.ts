@@ -147,6 +147,21 @@ describe('connection rules', () => {
     expect(await upgradeStatus(server.wsUrl.replace('/ws', '/other?matchId=demo'))).toBe(404);
   });
 
+  it('one address can hold only so many sockets, others are not affected, and a closed one makes room', async () => {
+    const small = await startServer(undefined, undefined, 2);
+    const url = `${small.wsUrl}?matchId=demo`;
+    // As behind Render: "what the client wrote itself, client, Cloudflare, Render"
+    const from = (ip: string) => ({ headers: { 'x-forwarded-for': `9.9.9.9, ${ip}, 172.70.0.1, 10.0.0.1` } });
+    const open = [new TestClient(url, from('1.1.1.1')), new TestClient(url, from('1.1.1.1'))];
+    await until(() => open.every((c) => c.has('replay_complete')));
+    expect(await upgradeStatus(url, from('1.1.1.1'))).toBe(429);
+    expect(await upgradeStatus(url, from('2.2.2.2'))).toBe(101);
+    await open[0]!.close();
+    await until(() => small.hub.clientCount === 1);
+    expect(await upgradeStatus(url, from('1.1.1.1'))).toBe(101);
+    await small.close();
+  });
+
   it('checks Origin: another site 403; our own host, the allow-list and non-browsers pass', async () => {
     const url = `${server.wsUrl}?matchId=demo`;
     const ownHost = new URL(server.wsUrl).host;

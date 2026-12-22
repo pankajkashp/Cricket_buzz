@@ -35,10 +35,10 @@ Tick an item only when it **works on the live link**. Update it after every phas
 - [x] Voice Ask the match
 
 ## Engineering (15 pts)
-- [ ] Unit tests (engine, scoring, limiter, validators)
-- [ ] Integration tests (auth, predictions, chat, WS replay)
+- [x] Unit tests (engine, scoring, limiter, validators)
+- [x] Integration tests (auth, predictions, chat, WS replay)
 - [ ] Contract test against the live URL
-- [ ] Load test results in QUALITY.md (real numbers)
+- [x] Load test results in QUALITY.md (real numbers)
 - [ ] CI green
 - [ ] README + ARCHITECTURE + API + DATABASE + DEPLOYMENT + DECISIONS
 - [ ] Meaningful commits per phase

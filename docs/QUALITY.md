@@ -45,10 +45,7 @@ server running with `NODE_ENV=production`.
 | Secrets in git history | none found (pattern scan) |
 
 Known and accepted:
-- `npm audit` reports 4 high advisories, all inside the Prisma CLI's own config loader (`deepmerge-ts`, `effect`).
-  They need hostile config input; ours is our own file, and no request data reaches that code. The offered fix is Prisma 7, a breaking change.
 - Rate limits find the client IP by counting 3 proxies (`trust proxy = 3`), as measured on Render on 23 Dec. If the host changes its proxies, measure again.
-- Anyone can open many sockets from one IP; only a total cap (5000) exists. Revisit in Phase 11.
 
 ## Predictions under load (Phase 04)
 22 Dec 2026, same MacBook. Test: `test/integration/predictions.test.ts`.
@@ -170,3 +167,24 @@ both providers were over their limit at that moment.
 - Voice: `e2e/voice.spec.ts` replaces the browser's speech recognition (a test browser has no microphone). Two Hindi questions, one in Devanagari
   and one in Latin letters, were answered correctly by the real AI.
 - `GET /balls?since=0` stopped at 1000 balls until 23 Dec. Now it returns every ball: 2546 balls in 0.11 s, none missing.
+
+## Hardening (Phase 11), 23 Dec
+
+The review, point by point, is in `docs/SECURITY_REVIEW.md`.
+
+| What | Result |
+|---|---|
+| Server tests | 357 passed (27 files) |
+| Web unit tests | 22 passed |
+| Browser tests (phone and laptop, with accessibility checks) | 60 passed |
+| Statement coverage of the server | 90.7 % in all; `src/cricket` 96.7 %, `src/realtime` 92.7 % |
+| Contract test, local server | all 13 passed |
+| Contract test, live link, without accounts | 10 passed; the 3 that create accounts were not run there |
+
+Outage drill (`npm run outage:demo`, local, one run; each service is cut for about 8 s):
+
+| Down | What a fan sees | Server |
+|---|---|---|
+| AI (wrong keys) | balls on time, template commentary, answers from the template, word filter for chat | runs |
+| Redis | nothing changes; limits are counted per server | runs |
+| Postgres | no new balls, 503 with a clear message; the page keeps the last score | runs; next ball 1.7 s after the database is back, no `seq` missing |
