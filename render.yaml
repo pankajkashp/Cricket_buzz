@@ -1,0 +1,28 @@
+# Render Blueprint: one free web service that runs the API, the WebSocket hub and the simulator.
+# Render reads this file when you choose New > Blueprint. Setup steps: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    plan: free
+    region: singapore # closest region to India; the database is in Singapore too
+    branch: main
+    # Dev dependencies (TypeScript, Prisma CLI, tsx) are needed to build.
+    # Migrations and the idempotent seed run here because the free plan has no pre-deploy step,
+    # and because it keeps the start command, and so a restart, fast.
+    buildCommand: npm ci --include=dev && npm run db:generate -w apps/server && npm run build && npm run db:deploy -w apps/server && npm run db:seed -w apps/server
+    startCommand: node apps/server/dist/src/index.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # sync: false = Render asks for the value in its dashboard; it is never stored in git.
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

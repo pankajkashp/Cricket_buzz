@@ -1,20 +1,62 @@
 # Krikbuzz Live
 
-A real-time cricket match centre with AI: live scoreboard, ball-by-ball feed, over predictions with a leaderboard, fan chat with AI moderation, AI commentary and "Ask the match".
+A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
+without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
-## Getting started
+**Status:** the backend for login, live feed, realtime and predictions is done. Chat, AI features and the web app are in progress.
 
-Requirements: Node 22+ (see `.nvmrc`), Postgres 16 and Redis 7 (Docker or Homebrew).
+## Requirements → code → tests
+Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
+
+| | Requirement | Status | Code | Tests |
+|---|---|---|---|---|
+| M1 | Login, fan and admin roles | done | `modules/auth/`, `middleware/auth.ts` | `integration/auth`, `integration/security` |
+| M2 | Every ball stored in order, correct scorecard | done | `cricket/engine.ts`, `simulator/persist.ts` | `unit/engine.*`, `integration/simulator` |
+| M3 | Live to everyone, replay after reconnect | done | `realtime/hub.ts` | `integration/ws`, `load/ws-load.ts` |
+| M4 | Predictions, scoring, leaderboard | done | `modules/predictions/` | `unit/predictions`, `integration/predictions` |
+| M5 | Fan chat, rate limit, moderation | in progress | | |
+| M6 | AI commentary, "Ask the match" | planned | | |
+| M7 | Mobile web app | planned | [design](docs/DESIGN.md) | |
+
+Measured results, including the 50-client load test: [docs/QUALITY.md](docs/QUALITY.md).
+
+## How it works
+```
+simulator ──1 transaction──▶ Postgres        (ball + seq + game snapshot)
+    │ after the commit
+    ▼
+event bus ──▶ WebSocket hub ──▶ every fan    (Redis links several instances)
+    │
+    └─ in the background: score predictions, update the leaderboard, delete old balls
+```
+The ball is always sent first. Everything slower runs behind it and cannot delay the feed.
+
+## API
+| Method and path | Who | |
+|---|---|---|
+| `GET /api/health` | all | `{ "status": "ok" }` |
+| `POST /api/auth/signup`, `/login` | all | `{ token, user }` |
+| `GET /api/matches` | all | list with live score |
+| `GET /api/matches/:id/state` | all | full scorecard |
+| `GET /api/matches/:id/balls?since=<seq>` | all | balls after `seq`, ascending |
+| `WS /ws?matchId=<id>&since=<seq>` | all | missed balls, then live ones |
+| `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`, `over` counts from 0 |
+| `GET /api/matches/:id/leaderboard` | all | top 10, plus `me` when logged in |
+| `POST /api/matches/:id/simulate` | admin | `step`, `pause`, `resume`, `reset` |
+
+## Run it locally
+Node 22+, Postgres 16, Redis 7 (optional).
 
 ```bash
 docker compose up -d        # or: brew services start postgresql@16 redis
 cp apps/server/.env.example apps/server/.env   # then edit JWT_SECRET and ADMIN_*
 npm install
-npm run db:migrate -w apps/server   # create tables
-npm run db:seed -w apps/server      # teams, players, demo match, admin
-npm run dev                         # http://localhost:4000/api/health
+npm run db:migrate -w apps/server
+npm run db:seed -w apps/server
+npm run dev                 # http://localhost:4000/api/matches
 ```
 
-Other scripts: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+`npm test`, `npm run typecheck`, `npm run lint` and `npm run build` run the checks. The tests need a second database, `krikbuzz_test`.
 
-Project docs live in [`docs/`](docs/): the plan, the design spec and the requirement checklist.
+## More
+[Deployment](docs/DEPLOYMENT.md) · [Quality evidence](docs/QUALITY.md) · [Walkthrough notes](docs/WALKTHROUGH.md) · [Plan and decisions](docs/PLAN.md)

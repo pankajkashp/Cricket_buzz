@@ -260,7 +260,7 @@ Budget is zero. Everything below is a free tier, and the speed choices are liste
 ### Where each piece runs
 | Piece | Host (free) | Region | Why |
 |---|---|---|---|
-| API + WS hub + simulator + AI worker + built web app | **Render free web service** (Docker) | Singapore | persistent Node process with WebSockets; Singapore is the closest free region to India |
+| API + WS hub + simulator + AI worker + built web app | **Render free web service** (native Node, `render.yaml`) | Singapore | persistent Node process with WebSockets; Singapore is the closest free region to India |
 | Postgres | **Supabase free** | Singapore (ap-southeast-1) | same region as Render, so each per-ball transaction is a few ms; 500 MB is plenty for a week of balls |
 | Redis | **Redis Cloud free** (30 MB, no command cap) | nearest AP region | pub/sub, chat limiter, leader lock. Optional: without `REDIS_URL` the app uses an in-process bus and limiter |
 | Keep-alive | **cron-job.org** hitting `/api/health` every 10 min | — | Render free sleeps after 15 min without inbound traffic; the simulator makes none. One always-on service uses ~720 of the 750 free hours |
@@ -276,15 +276,15 @@ Budget is zero. Everything below is a free tier, and the speed choices are liste
 - **First paint:** the inline theme script + critical CSS in `index.html`; the scoreboard skeleton has the final size (no layout shift).
 - **Data:** first load is a single `GET /api/matches/demo/state`; after that only WS deltas. The last ~500 balls are kept in memory per instance so reconnect replays rarely touch Postgres.
 - **WS fan-out:** serialise each message once; `perMessageDeflate` off (saves CPU on 0.1 vCPU); heartbeat 15 s.
-- **DB:** one pooled Prisma client (`connection_limit` small, Supabase session pooler URL for the app, direct URL for migrations); indexes from §4.
+- **DB:** one pooled Prisma client (`connection_limit` 5, Supabase session pooler URL for the app and the migrations); indexes from §4.
 - **AI never on the hot path:** commentary is a background job; AI commentary is generated only while ≥ 1 fan is connected, otherwise the factual template line is used (keeps us inside free quotas).
 - **Measure, don't guess:** the 50-client load test and Lighthouse mobile run against the live link, real numbers into `docs/QUALITY.md`.
 
 ### Build and start
-- Build: `npm ci && npm run build` (web into `apps/web/dist`, served by Express).
-- Start: `prisma migrate deploy && node prisma seed (idempotent) && node dist/src/index.js`, listening on `0.0.0.0:$PORT`.
+- Build: install, compile, migrate and seed, exactly as in `render.yaml` (web into `apps/web/dist`, served by Express).
+- Start: `node apps/server/dist/src/index.js`, listening on `0.0.0.0:$PORT`.
 - Health check path: `/api/health`.
-- Env vars: `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL` (optional), `JWT_SECRET`, `GROQ_API_KEY`, `GROQ_MODEL_FAST`, `GROQ_MODEL_SMART`, `GEMINI_API_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (includes the Vercel URL), `PUBLIC_URL`, `VAPID_*`, `SIMULATOR_INTERVAL_MS=2500`.
+- Env vars: `DATABASE_URL`, `REDIS_URL` (optional), `JWT_SECRET`, `GROQ_API_KEY`, `GROQ_MODEL_FAST`, `GROQ_MODEL_SMART`, `GEMINI_API_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS` (includes the Vercel URL), `PUBLIC_URL`, `VAPID_*`, `SIMULATOR_INTERVAL_MS=2500`.
 - **Deploy early (Day 2)** and redeploy after every phase.
 - G1 (2 instances) does not fit in 750 free hours, so it is proven locally (2 processes + nginx + the multi-instance test) and documented with real numbers.
 
