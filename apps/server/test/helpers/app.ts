@@ -4,13 +4,14 @@ import { createApp } from '../../src/app';
 import { LocalBus, type Bus } from '../../src/realtime/bus';
 import { Hub } from '../../src/realtime/hub';
 import { attachWebSocket } from '../../src/realtime/upgrade';
+import { connectAfterBall } from '../../src/simulator/afterBall';
 import { SimulatorLoop } from '../../src/simulator/loop';
 
 /** The real app with a demo simulator that never ticks on its own (tests call step()). */
 export function testApp(bus: Bus = new LocalBus(), heartbeatMs?: number) {
   const simulator = new SimulatorLoop('demo', 50);
   const hub = new Hub(bus, heartbeatMs);
-  simulator.on('ball', (ball) => bus.publish(`match:${ball.matchId}`, ball));
+  connectAfterBall(simulator, bus);
   return { app: createApp({ simulator, hub }), simulator, hub, bus };
 }
 

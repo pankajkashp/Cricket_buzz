@@ -49,3 +49,14 @@ Known and accepted:
   They need hostile config input; ours is our own file, and no request data reaches that code. The offered fix is Prisma 7, a breaking change.
 - Rate limits trust one proxy hop (`trust proxy = 1`). The real number of hops must be checked on Render, otherwise a client could fake its IP.
 - Anyone can open many sockets from one IP; only a total cap (5000) exists. Revisit in Phase 11.
+
+## Predictions under load (Phase 04)
+22 Dec 2026, same MacBook. Test: `test/integration/predictions.test.ts`.
+
+- 10 identical requests at once from one fan: one 201, nine 409, one row.
+- 2000 predictions from 50 parallel workers while a ball is bowled: the ball was stored in 16, 17 and 22 ms (3 runs).
+- Two problems were found by these tests and fixed before commit:
+  1. Locking the game row first in predictions and the match row first in the simulator could **deadlock** and fail a ball.
+     Both sides now take the same lock first.
+  2. With a `FOR SHARE` row lock, a burst of predictions delayed the next ball (670 ms measured). A shared/exclusive
+     advisory lock has a fair queue, so the ball no longer waits for the whole burst.
