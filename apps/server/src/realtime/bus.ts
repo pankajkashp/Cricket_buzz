@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Redis } from 'ioredis';
+import type { Redis } from 'ioredis';
 import { logger } from '../lib/logger';
+import { createRedis } from '../lib/redis';
 
 /** Anything we fan out to clients: a JSON object with a "type" (ball, commentary, chat, ...). */
 export type BusMessage = { type: string } & Record<string, unknown>;
@@ -61,11 +62,9 @@ export class RedisBus extends LocalBus {
 
   constructor(url: string) {
     super();
-    // No offline queue: during an outage we drop cross-instance messages instead of hoarding them in memory.
-    this.pub = new Redis(url, { enableOfflineQueue: false, maxRetriesPerRequest: 1 });
-    this.sub = new Redis(url, { maxRetriesPerRequest: null }); // resubscribes by itself after a reconnect
-    this.logStatus(this.pub, 'pub');
-    this.logStatus(this.sub, 'sub');
+    this.pub = createRedis(url, 'pub');
+    // Unlike the others, this one waits for Redis, and it resubscribes by itself after a reconnect.
+    this.sub = createRedis(url, 'sub', { enableOfflineQueue: true, maxRetriesPerRequest: null });
     this.sub.on('pmessage', (_pattern, channel, raw) => this.receive(channel, raw));
     this.sub.psubscribe(`${PREFIX}*`).catch((err) => logger.warn({ err: err.message }, 'redis subscribe failed'));
   }
@@ -90,19 +89,6 @@ export class RedisBus extends LocalBus {
     } catch (err) {
       logger.warn({ err, channel }, 'ignored a malformed redis message');
     }
-  }
-
-  /** ioredis retries forever and emits an error per attempt: log only when the state changes. */
-  private logStatus(client: Redis, name: string): void {
-    let down = false;
-    client.on('ready', () => {
-      down = false;
-      logger.info({ name }, 'redis connected');
-    });
-    client.on('error', (err) => {
-      if (!down) logger.warn({ name, err: err.message }, 'redis unavailable: running with local delivery');
-      down = true;
-    });
   }
 }
 

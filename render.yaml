@@ -22,6 +22,8 @@ services:
       # sync: false = Render asks for the value in its dashboard; it is never stored in git.
       - key: DATABASE_URL
         sync: false
+      - key: GROQ_API_KEY # may stay empty at first
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
