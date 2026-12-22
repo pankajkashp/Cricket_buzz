@@ -1,6 +1,29 @@
 # Walkthrough notes
-Short answers with the file that proves each one. Grows with every phase.
-All server paths are under `apps/server/src/`.
+Short answers with the file that proves each one. Server paths are under `apps/server/src/`.
+
+## Two-minute pitch
+Krikbuzz Live is a live cricket match centre. Our own simulator bowls a ball every 2.5 seconds, for ever, so there is always a match to watch.
+
+1. **Realtime.** Every ball is stored with a number, `seq`, and sent to every open page. A fan who loses the network comes back with the last `seq` and gets
+   exactly the missed balls. We measured 0 missing and 0 repeated with 50 fans on the live link and with 4900 on a laptop.
+2. **Fans take part.** They predict the runs of the next over, climb a leaderboard and chat. The database itself makes sure that nobody predicts twice or late.
+3. **AI that cannot invent.** The AI understands the question and may word the answer. The numbers come from our own queries, and an answer with a number or
+   name that is not in the facts is thrown away.
+4. **It survives.** We cut off the AI, Redis and Postgres and killed one of two servers. The match went on or came back by itself.
+
+## Guided tour: ten files, in this order
+| | File | What to say |
+|---|---|---|
+| 1 | `index.ts` | Everything is created and connected here: loop, bus, hub, AI, app |
+| 2 | `cricket/engine.ts` | Pure function: state in, next ball and new state out. Every cricket rule is here |
+| 3 | `simulator/persist.ts` | One transaction per ball: lock, engine, `seq + 1`, ball, snapshot |
+| 4 | `simulator/loop.ts` | When to bowl; what happens when another server was faster |
+| 5 | `simulator/afterBall.ts` | First send the ball, then everything slow |
+| 6 | `realtime/hub.ts` | Rooms, replay, gap repair, slow clients |
+| 7 | `modules/predictions/service.ts`, `settle.ts` | Late and double picks refused; points given once |
+| 8 | `modules/ask/service.ts`, `queries.ts` | Question to intent to query to checked sentence |
+| 9 | `ai/commentary.ts` | `problemWith`: why a line of the AI is refused |
+| 10 | `apps/web/src/lib/matchSocket.ts` | The browser's half: apply a ball only if it is `lastSeq + 1` |
 
 ## The three announced questions
 **How does a reconnecting fan get missed balls?** `realtime/hub.ts`, `addClient` and `replay`
@@ -23,10 +46,13 @@ client            hub                       database        simulator
 ```
 
 **What breaks first at 100,000 fans?**
-One Node process sends each ball to each socket, so CPU and memory of that one process break first. Next is the
-reconnect storm after a network drop, when everyone replays from Postgres at once. Fixes: several instances behind a load
-balancer with Redis pub/sub (`realtime/bus.ts` is already written for this), recent balls kept in memory for replay, and
-a random reconnect delay in the client.
+Sending, not bowling. One ball is one transaction, however many fans there are, but one process must write it to every socket.
+- Measured on a laptop: 4900 fans on one process got each ball within 69 ms, about 13 µs per fan. By calculation 100,000 fans need about 1.3 s, more
+  than our one second, and the free server is much slower than the laptop.
+- Second: a mass reconnect. If everybody loses the network together, everybody replays from Postgres together. The browsers wait a random time
+  (`retryDelay`), and that only spreads the load.
+- Fix, in this order: about 20 to 25 servers behind a load balancer (Redis gives each server one copy of a ball, `realtime/bus.ts`), then the last few
+  hundred balls in memory for replays, then the simulator in a process of its own.
 
 **How do you stop the AI from inventing stats?** `modules/ask/service.ts`, `ai/commentary.ts`
 The AI never reads the database and never writes a query. For a question it only picks an intent from a fixed list; our own
@@ -153,8 +179,6 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   in the facts, and a number next to the wrong player. Then the template is used.
 - **What if the server dies while the AI writes?** Nothing is stored yet, so the innings is still "finished without a summary" and the next start
   or the next game end finds it (`summariseInnings`). `inningsId` is unique, so there is never a second one.
-- **What breaks first at 100,000 fans?** Not the bowling: one ball is one transaction, however many fans there are. It is the fan-out: each server
-  must write every ball to each of its sockets. So we add servers behind a load balancer; Redis gives each server one copy of the ball.
 
 ## Offline, wicket alerts and voice (Phase 10)
 
@@ -174,3 +198,86 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   `/ask`, like a typed question. Firefox has no speech recognition, so the microphone is not shown there.
 - **Why does `/balls` stream?** The contract says every ball after `seq`. Two days of balls are about 40 MB, so the answer is read and sent 1000
   balls at a time, and the server never holds more than that per request.
+
+## Hardening (Phase 11)
+- **What if Postgres is down?** No new balls, because a ball that is not stored must not be shown. Requests get 503, `/api/health` still answers, the page
+  keeps the last score. In our drill the next ball came 1.7 s after the database was back, without a gap in `seq`.
+- **What if Redis is down?** One server notices nothing. Limits are then counted per server, and `hub.catchUp` reads missed balls from the database.
+- **How do you know the real address of a client?** On Render the header reads "client, Cloudflare, Render". We count from the right, because
+  anything a client writes itself is further left. `app.ts`, `clientIp` in `realtime/upgrade.ts`
+- **Why 300 sockets per address and not 20?** A college or a load test with 50 fans sits behind one address.
+- **How did you fix the library warnings without a new Prisma version?** `overrides` in `package.json` replaces two libraries inside the Prisma command
+  line tool. The tests run the migrations with it.
+- **What would you do with one more week?** Balls in memory for replays, the simulator as its own process, a phone test for push, email verification.
+
+## Lines to understand
+**1. The next `seq`** (`simulator/persist.ts`, `bowl`)
+```ts
+const { lastSeq: seq } = await tx.match.update({ where: { id: matchId }, data: { lastSeq: { increment: 1 } }, select: { lastSeq: true } });
+```
+The database adds 1 and returns the result in one step. We never read, add and write back, so two servers cannot get the same number. If the
+transaction fails, the 1 is taken back too, so there is no hole.
+
+**2. Only one server bowls** (`simulator/persist.ts`, `recordIfDue`)
+```ts
+await lockMatch(tx, matchId, 'exclusive');
+const last = await lastBallAt(matchId, tx);
+return last !== null && Date.now() - last < minGapMs ? null : bowl(tx, matchId);
+```
+The second server waits at the first line until the first one has committed. Then it sees a ball that is only milliseconds old and returns `null`.
+Without the lock both could look at the same moment and both would bowl.
+
+**3. The end of a replay** (`realtime/hub.ts`, `replay`)
+```ts
+const pending = client.buffer.filter((b) => b.seq > client.lastSent).sort((a, b) => a.seq - b.seq);
+const gap = pending.some((b, i) => b.seq !== client.lastSent + 1 + i);
+```
+`filter` removes balls that the replay already sent. `gap` is true when the waiting balls do not continue exactly after the last sent one; then we read the
+database again. After that the flush has no `await`, so no new ball can come in between "send the buffer" and "live".
+
+**4. The lock for predictions** (`lib/matchLock.ts`)
+```ts
+SELECT pg_advisory_xact_lock_shared(hashtext(matchId))   -- a fan who predicts
+SELECT pg_advisory_xact_lock(hashtext(matchId))          -- the simulator
+```
+Many fans can hold the shared lock together. The simulator needs it alone. So a pick is stored completely before the ball or checked completely after it. The
+lock goes away by itself at the end of the transaction, also after a crash.
+
+**5. Points only once** (`modules/predictions/settle.ts`)
+```ts
+updateManyAndReturn({ where: { ...pending, bucket }, data: { status: 'SCORED', actualRuns, points, scoredAt } })
+```
+`pending` contains `status: 'PENDING'`. The first run changes the status, so a second run finds no rows. That is why it is safe to run it again after a crash.
+
+**6. Taking a job** (`ai/worker.ts`, `claimJobs`)
+`FOR UPDATE SKIP LOCKED` locks the chosen rows and jumps over rows that another worker has locked. The surrounding `UPDATE` marks them as `RUNNING` in the same
+statement. A job that stays `RUNNING` for 30 seconds belongs to a dead worker and may be taken again.
+
+**7. Refusing a line of the AI** (`ai/commentary.ts`, `problemWith`)
+```ts
+const newWord = words.find((w) => !known.has(w) && !VOCABULARY.has(w));
+```
+Every word must be a word of the facts (the names) or of our list of harmless words. After that `claims` checks words like "six" or "caught" against the ball.
+
+**8. The limiter in Redis** (`lib/slidingWindow.ts`)
+Remove the times that are older than the window, count the rest, and add the new one only if there is room. It is one Lua script, so Redis runs it as one step.
+
+## Known limits, said openly
+- The free host runs one server. Two servers were shown locally only.
+- With 100 AI requests a day per model most commentary comes from the template. It is correct, but plainer.
+- During an AI outage a clever insult without a bad word can pass the chat filter.
+- The login token is in `localStorage`; an email address is not verified.
+- Push was received in Chrome on a Mac, not tried on a phone.
+
+## Quiz
+Answer aloud, then look it up above.
+1. What is `seq`, and who gives it out?
+2. Why does the hub join the room before it reads the database?
+3. Two servers want to bowl at the same moment. What happens?
+4. A fan predicts while the first ball of that over is stored. What are the two possible orders?
+5. The server crashes after the ball is stored and before the points are given. What now?
+6. How can the AI answer "Who is the top scorer?" without seeing the database?
+7. The AI writes "smashes it for 6 over long-on" about a real six. Why is the line refused?
+8. Why a sliding window for chat?
+9. The app opens without internet. Where does the page come from, and where does the score come from?
+10. What breaks first at 100,000 fans, and which measured number do you base it on?

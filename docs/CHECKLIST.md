@@ -39,9 +39,9 @@ Tick an item only when it **works on the live link**. Update it after every phas
 - [x] Integration tests (auth, predictions, chat, WS replay)
 - [ ] Contract test against the live URL
 - [x] Load test results in QUALITY.md (real numbers)
-- [ ] CI green
-- [ ] README + ARCHITECTURE + API + DATABASE + DEPLOYMENT + DECISIONS
-- [ ] Meaningful commits per phase
+- [x] CI green
+- [x] README + ARCHITECTURE + API + DATABASE + DEPLOYMENT + DECISIONS
+- [x] Meaningful commits per phase
 - [ ] DESIGN.md §10 checklist passed; Lighthouse recorded
 
 ## Walkthrough prep

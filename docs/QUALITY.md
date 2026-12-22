@@ -188,3 +188,20 @@ Outage drill (`npm run outage:demo`, local, one run; each service is cut for abo
 | AI (wrong keys) | balls on time, template commentary, answers from the template, word filter for chat | runs |
 | Redis | nothing changes; limits are counted per server | runs |
 | Postgres | no new balls, 503 with a clear message; the page keeps the last score | runs; next ball 1.7 s after the database is back, no `seq` missing |
+
+## Load and timing (Phase 12), 23 Dec
+
+One production server on an Apple M1 laptop, clients on the same machine, `test/load/ws-load.ts`:
+
+| Fans | Deliveries | Missing / repeated | Ball stored to fan, p50 / p95 / max | First fan to last fan |
+|---|---|---|---|---|
+| 1000 | 6000 | 0 / 0 | 17 / 31 / 34 ms | 20 ms |
+| 2500 | 13,706 | 0 / 0 | 27 / 47 / 57 ms | 42 ms |
+| 4900 | 28,244 | 0 / 0 | 39 / 62 / 69 ms | 63 ms |
+
+So one process needs about 13 µs per fan and ball here (63 ms / 4900). Server memory was between 88 and 161 MB. By calculation, not measured: at 100,000
+fans one process would need about 1.3 s per ball, more than the one second we promise.
+
+Live link, from India: 50 fans for 45 s, 899 deliveries, 0 missing, 0 repeated, p50 37 ms, p95 272 ms, max 275 ms.
+Live link, 721 consecutive gaps between balls in 30 minutes with 2 deploys: median 2500 ms, 99 % within 2540 ms, longest 2837 ms, none over 3 s.
+Live commentary of 200 balls: 50 lines by the AI, 149 from the template, 1 not written yet.

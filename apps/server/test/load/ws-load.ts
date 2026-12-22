@@ -36,7 +36,11 @@ let finished = false;
 function connect(client: Client): void {
   const since = client.seqs.at(-1) ?? startSeq;
   client.live = false;
-  const ws = new WebSocket(`${values.url}?matchId=${values.match}&since=${since}`);
+  // Locally every client looks like a fan with an address of their own (the server allows 300 sockets per address).
+  // Behind Render this changes nothing: there the real address is added to the right of ours.
+  const i = clients.indexOf(client);
+  const headers = { 'x-forwarded-for': `10.1.${i >> 8}.${i & 255}, 10.0.0.2, 10.0.0.1` };
+  const ws = new WebSocket(`${values.url}?matchId=${values.match}&since=${since}`, { headers });
   client.ws = ws;
   ws.on('message', (raw) => {
     const now = Date.now();
@@ -80,7 +84,7 @@ function stats(samples: number[]) {
 
 async function main() {
   startSeq = await currentSeq();
-  clients.forEach(connect);
+  clients.forEach((client, i) => setTimeout(() => connect(client), i)); // 1000 fans per second
   if (values.reconnect) {
     // Drop each client once, at a random moment in the middle of the run.
     for (const c of clients) setTimeout(() => c.ws?.terminate(), durationMs * (0.2 + Math.random() * 0.5));
