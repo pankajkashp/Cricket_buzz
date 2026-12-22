@@ -14,6 +14,7 @@ import { chatRouter } from './modules/chat/routes';
 import type { ChatDeps } from './modules/chat/service';
 import { matchesRouter } from './modules/matches/routes';
 import { predictionsRouter } from './modules/predictions/routes';
+import { pushRouter } from './modules/push/routes';
 import type { Hub } from './realtime/hub';
 import type { SimulatorLoop } from './simulator/loop';
 import { webApp } from './web';
@@ -67,6 +68,8 @@ export function createApp(deps: AppDeps) {
   app.use('/api/matches', predictionsRouter);
   app.use('/api/matches', chatRouter(deps));
   app.use('/api/matches', askRouter(deps));
+
+  app.use('/api/push', pushRouter);
 
   app.get('/api/metrics', requireAuth, requireRole('ADMIN'), (_req, res) => {
     res.json(deps.hub.metrics());

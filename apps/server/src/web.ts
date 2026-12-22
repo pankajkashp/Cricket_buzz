@@ -18,6 +18,10 @@ export function webApp(dist = webDist()): Router | null {
 
   // The file names in /assets contain a hash of the content: a changed file has a new name, so cache for ever.
   router.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  router.get('/sw.js', (_req, res) => {
+    res.set('Cache-Control', 'no-cache'); // the browser must see a new worker at once
+    res.sendFile(path.join(dist, 'sw.js'));
+  });
   router.use(express.static(dist, { index: false, maxAge: '1h' }));
 
   // Every other address is a page of the web app, for example /match/demo after a reload.

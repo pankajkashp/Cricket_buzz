@@ -5,6 +5,7 @@ import { logger } from '../lib/logger';
 import { getLeaderboard } from '../modules/predictions/leaderboard';
 import { toPredictionDTO } from '../modules/predictions/service';
 import { settlePredictions } from '../modules/predictions/settle';
+import { sendWicketAlert } from '../modules/push/service';
 import { summariseInnings } from '../modules/summary/service';
 import type { Bus } from '../realtime/bus';
 import { deleteOldBalls } from './cleanup';
@@ -34,6 +35,7 @@ export async function catchUp(matchId: string, bus: Bus): Promise<void> {
 export function connectAfterBall(simulator: SimulatorLoop, bus: Bus, llm: LlmProvider, hasFans: () => boolean): void {
   simulator.on('ball', (ball: BallDTO) => {
     bus.publish(`match:${ball.matchId}`, ball);
+    if (ball.wicket) sendWicketAlert(ball).catch((err) => logger.error({ err, seq: ball.seq }, 'wicket alert failed'));
     const { overEnd, inningsEnd, gameEnd } = ball.events;
     if (!overEnd && !inningsEnd) return;
     // The AI is asked only when somebody is watching: the free quota is small, and the template is correct too.
