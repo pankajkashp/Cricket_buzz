@@ -1,11 +1,14 @@
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { Router } from 'express';
 import { notFound } from '../../lib/errors';
+import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { getSummaries } from '../summary/service';
 import type { SimulatorLoop } from '../../simulator/loop';
-import { BallsQuery, MatchParams, SimulateBody } from './schemas';
-import { getBallsSince, getCommentarySince, getMatch, getMatchState, getOvers, listMatches } from './service';
+import { BallsQuery, CommentaryQuery, MatchParams, SimulateBody } from './schemas';
+import { getBallsSince, getCommentarySince, getMatch, getMatchOr404, getMatchState, getOvers, listMatches, streamBallsSince } from './service';
 
 export function matchesRouter(simulator: SimulatorLoop) {
   const router = Router();
@@ -27,7 +30,14 @@ export function matchesRouter(simulator: SimulatorLoop) {
   router.get('/:id/balls', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
     const { since, limit } = BallsQuery.parse(req.query);
-    res.json(await getBallsSince(id, since, limit));
+    if (limit) {
+      res.json(await getBallsSince(id, since, limit));
+      return;
+    }
+    await getMatchOr404(id);
+    res.type('json');
+    // From here on the status is sent. If the client leaves or the database fails, pipeline closes the connection.
+    await pipeline(Readable.from(streamBallsSince(id, since)), res).catch((err) => logger.warn({ err, id }, 'balls answer cut off'));
   });
 
   router.get('/:id/overs', async (req, res) => {
@@ -43,7 +53,7 @@ export function matchesRouter(simulator: SimulatorLoop) {
   // Stored commentary lines, for a client that loads the page in the middle of a match.
   router.get('/:id/commentary', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
-    const { since, limit } = BallsQuery.parse(req.query);
+    const { since, limit } = CommentaryQuery.parse(req.query);
     res.json({ commentary: await getCommentarySince(id, since, limit) });
   });
 

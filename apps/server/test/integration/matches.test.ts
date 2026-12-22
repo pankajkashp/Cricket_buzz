@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { streamBallsSince } from '../../src/modules/matches/service';
 import { prisma } from '../../src/lib/prisma';
 import { signToken } from '../../src/modules/auth/token';
 import { testApp } from '../helpers/app';
@@ -61,6 +62,17 @@ describe('GET /api/matches/:id/balls', () => {
     expect(later.body.balls.map((b: { seq: number }) => b.seq)).toEqual([8, 9, 10]);
     const none = await request(app).get('/api/matches/demo/balls?since=10');
     expect(none.body).toEqual({ balls: [], hasMore: false, nextSince: 10 });
+  });
+
+  it('has no upper limit: page after page until the last ball, as one valid JSON answer', async () => {
+    await stepN(10);
+    for (const page of [1, 3, 5, 10, 11]) {
+      let json = '';
+      for await (const part of streamBallsSince('demo', 2, page)) json += part;
+      const body = JSON.parse(json) as { balls: { seq: number }[] };
+      expect(body.balls.map((b) => b.seq)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
+      expect(body).toMatchObject({ hasMore: false, nextSince: 10 });
+    }
   });
 
   it('caps the page at limit and reports hasMore / nextSince', async () => {

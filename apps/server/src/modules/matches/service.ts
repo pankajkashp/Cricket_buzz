@@ -8,7 +8,7 @@ import { displayOver, scorecardView } from './scorecardView';
 
 const teamSelect = { id: true, name: true, shortName: true, colour: true } as const;
 
-async function getMatchOr404(id: string) {
+export async function getMatchOr404(id: string) {
   const match = await prisma.match.findUnique({
     where: { id },
     include: { currentGame: { include: { teamA: { select: teamSelect }, teamB: { select: teamSelect } } } },
@@ -105,6 +105,25 @@ export async function getBallsSince(id: string, since: number, limit: number) {
   await getMatchOr404(id);
   const { balls, hasMore } = await loadBalls(id, since, limit);
   return { balls, hasMore, nextSince: balls.at(-1)?.seq ?? since };
+}
+
+const PAGE = 1000;
+
+/**
+ * Every ball with seq > since, as the text of `{"balls":[…]}`. Two days of balls are about 40 MB, so they are read and
+ * sent page by page: the server never holds more than one page per request.
+ */
+export async function* streamBallsSince(id: string, since: number, page = PAGE): AsyncGenerator<string> {
+  yield '{"balls":[';
+  let separator = '';
+  for (let more = true; more; ) {
+    const { balls, hasMore } = await loadBalls(id, since, page);
+    if (balls.length > 0) yield separator + balls.map((b) => JSON.stringify(b)).join(',');
+    separator = ',';
+    since = balls.at(-1)?.seq ?? since;
+    more = hasMore;
+  }
+  yield `],"hasMore":false,"nextSince":${since}}`;
 }
 
 export async function getCommentarySince(id: string, since: number, limit: number) {

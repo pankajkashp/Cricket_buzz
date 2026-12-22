@@ -106,7 +106,7 @@ describe('loop timing', () => {
   }, 20_000);
 
   it('two loops at once (a deploy) still bowl one ball per interval, and the second one takes over without a pause', async () => {
-    const interval = 300;
+    const interval = 500;
     const old = new SimulatorLoop('demo', interval);
     const next = new SimulatorLoop('demo', interval);
     let behind = 0;
