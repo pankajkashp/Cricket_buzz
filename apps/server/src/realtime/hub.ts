@@ -168,6 +168,7 @@ export class Hub {
    * The flush has no `await` in it, so no new ball can slip in between "flush" and "live".
    */
   private async replay(client: Client): Promise<void> {
+    let reread = false;
     try {
       while (client.ws.readyState === WebSocket.OPEN) {
         const { balls, hasMore } = await loadBalls(client.matchId, client.lastSent, REPLAY_PAGE);
@@ -179,7 +180,12 @@ export class Hub {
 
         const pending = client.buffer.filter((b) => b.seq > client.lastSent).sort((a, b) => a.seq - b.seq);
         const gap = pending.some((b, i) => b.seq !== client.lastSent + 1 + i);
-        if (gap && balls.length > 0) continue; // the DB has the missing balls by now: read again
+        // A live ball is published after its commit, so the balls before it are in the DB by now: read again.
+        // An empty answer may be older than that ball. If a second read is empty too, the ball does not exist.
+        if (gap && (balls.length > 0 || !reread)) {
+          reread = balls.length === 0;
+          continue;
+        }
 
         for (const b of pending) this.sendBall(client, b.seq, b.data);
         client.buffer = [];

@@ -47,8 +47,6 @@ export class LocalBus implements Bus {
   }
 }
 
-const PREFIX = 'krikbuzz:';
-
 /**
  * Local delivery first, then Redis for the OTHER instances.
  * Each message carries the sender's instance id, and an instance ignores its own messages coming back.
@@ -60,19 +58,23 @@ export class RedisBus extends LocalBus {
   private readonly pub: Redis;
   private readonly sub: Redis; // a subscribed Redis connection cannot publish, so we need two
 
-  constructor(url: string) {
+  /** The prefix keeps apps apart that share one Redis: only servers with the same prefix hear each other. */
+  constructor(
+    url: string,
+    private readonly prefix = 'krikbuzz:',
+  ) {
     super();
     this.pub = createRedis(url, 'pub');
     // Unlike the others, this one waits for Redis, and it resubscribes by itself after a reconnect.
     this.sub = createRedis(url, 'sub', { enableOfflineQueue: true, maxRetriesPerRequest: null });
     this.sub.on('pmessage', (_pattern, channel, raw) => this.receive(channel, raw));
-    this.sub.psubscribe(`${PREFIX}*`).catch((err) => logger.warn({ err: err.message }, 'redis subscribe failed'));
+    this.sub.psubscribe(`${prefix}*`).catch((err) => logger.warn({ err: err.message }, 'redis subscribe failed'));
   }
 
   override publish(channel: string, msg: BusMessage): void {
     super.publish(channel, msg);
     this.pub
-      .publish(PREFIX + channel, JSON.stringify({ from: this.instanceId, msg }))
+      .publish(this.prefix + channel, JSON.stringify({ from: this.instanceId, msg }))
       .catch((err) => logger.debug({ err: err.message }, 'redis publish skipped'));
   }
 
@@ -85,7 +87,7 @@ export class RedisBus extends LocalBus {
   private receive(channel: string, raw: string): void {
     try {
       const { from, msg } = JSON.parse(raw) as { from: string; msg: BusMessage };
-      if (from !== this.instanceId) this.deliver(channel.slice(PREFIX.length), msg);
+      if (from !== this.instanceId) this.deliver(channel.slice(this.prefix.length), msg);
     } catch (err) {
       logger.warn({ err, channel }, 'ignored a malformed redis message');
     }

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../src/lib/prisma';
 import { signToken } from '../../src/modules/auth/token';
 import { LocalBus, RedisBus } from '../../src/realtime/bus';
@@ -107,6 +107,18 @@ describe('replay then live', () => {
     server.bus.publish('match:demo', await recordDelivery('demo'));
     await until(() => client.seqs.length >= 3);
     expect(client.seqs).toEqual([1, 2, 3]);
+  });
+
+  it('a ball stored while the replay reads an empty page is not skipped when a later one arrives first', async () => {
+    const first = vi.spyOn(prisma.ball, 'findMany').mockImplementationOnce((async () => {
+      await recordDelivery('demo'); // ball 1 is stored, but this read started before it and finds nothing
+      server.bus.publish('match:demo', await recordDelivery('demo')); // ball 2 arrives first
+      return [];
+    }) as never);
+    const client = new TestClient(`${server.wsUrl}?matchId=demo&since=0`);
+    await until(() => client.has('replay_complete'));
+    first.mockRestore();
+    expect(client.seqs).toEqual([1, 2]);
   });
 
   it('balls bowled by another process reach our clients once, in order', async () => {
