@@ -9,6 +9,7 @@ import { apiLimiter } from './middleware/rateLimit';
 import { authRouter } from './modules/auth/routes';
 import { requireAuth, requireRole } from './middleware/auth';
 import { matchesRouter } from './modules/matches/routes';
+import { predictionsRouter } from './modules/predictions/routes';
 import type { Hub } from './realtime/hub';
 import type { SimulatorLoop } from './simulator/loop';
 
@@ -57,6 +58,7 @@ export function createApp(deps: AppDeps) {
   app.use('/api/auth', authRouter);
 
   app.use('/api/matches', matchesRouter(deps.simulator));
+  app.use('/api/matches', predictionsRouter);
 
   app.get('/api/metrics', requireAuth, requireRole('ADMIN'), (_req, res) => {
     res.json(deps.hub.metrics());

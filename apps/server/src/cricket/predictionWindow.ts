@@ -17,3 +17,26 @@ export function predictionWindow(state: GameState): { innings: 1 | 2; over: numb
   if (over + 1 < OVERS_PER_INNINGS) return { innings: inn.number, over: over + 1 };
   return inn.number === 1 ? { innings: 2, over: 0 } : null;
 }
+
+export type NotPredictable = 'GAME_NOT_LIVE' | 'PREDICTION_LOCKED' | 'INVALID_OVER';
+
+/**
+ * Can this over be predicted right now? Returns null when yes, otherwise the reason (PLAN.md §16.3).
+ * Open: overs of the current innings that have not started, up to one after the current over,
+ * and innings 2 over 0 during innings 1. "Started" = its first delivery is stored, even a wide.
+ */
+export function whyNotPredictable(state: GameState, innings: 1 | 2, over: number): NotPredictable | null {
+  if (state.status === 'COMPLETED') return 'GAME_NOT_LIVE';
+  if (over < 0 || over >= OVERS_PER_INNINGS) return 'INVALID_OVER';
+  const inn = currentInnings(state);
+  if (innings < inn.number) return 'PREDICTION_LOCKED';
+  if (innings > inn.number) return over === 0 ? null : 'INVALID_OVER';
+
+  const currentOver = Math.floor(inn.legalBalls / BALLS_PER_OVER);
+  if (over < currentOver) return 'PREDICTION_LOCKED';
+  if (over === currentOver) {
+    const freshFirstOver = inn.number === 1 && over === 0;
+    return inn.overStarted || freshFirstOver ? 'PREDICTION_LOCKED' : null;
+  }
+  return over === currentOver + 1 ? null : 'INVALID_OVER';
+}

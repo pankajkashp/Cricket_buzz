@@ -6,22 +6,14 @@ import { disconnectPrisma } from './lib/prisma';
 import { createBus } from './realtime/bus';
 import { Hub } from './realtime/hub';
 import { attachWebSocket } from './realtime/upgrade';
-import { deleteOldBalls } from './simulator/cleanup';
+import { catchUp, connectAfterBall } from './simulator/afterBall';
 import { SimulatorLoop } from './simulator/loop';
 
 // The always-live demo match (id "demo", created by the seed).
 const simulator = new SimulatorLoop('demo', config.SIMULATOR_INTERVAL_MS);
 const bus = createBus(config.REDIS_URL);
 const hub = new Hub(bus);
-simulator.on('ball', (ball) => bus.publish(`match:${ball.matchId}`, ball)); // fires after the DB commit
-
-/** Runs at boot and after every game. A failure only means old balls stay a little longer. */
-function cleanUp() {
-  deleteOldBalls(simulator.matchId, config.BALL_RETENTION_HOURS)
-    .then((deleted) => deleted > 0 && logger.info({ deleted }, 'deleted old balls'))
-    .catch((err) => logger.error({ err }, 'cleanup failed'));
-}
-simulator.on('ball', (ball) => ball.events.gameEnd && cleanUp());
+connectAfterBall(simulator, bus);
 
 const app = createApp({ simulator, hub });
 const server = http.createServer(app);
@@ -30,7 +22,8 @@ attachWebSocket(server, hub);
 server.listen(config.PORT, '0.0.0.0', () => {
   logger.info({ port: config.PORT, env: config.NODE_ENV }, 'krikbuzz server listening');
   if (config.SIMULATOR_ENABLED) {
-    cleanUp();
+    // Finish whatever a crash or a long sleep left undone.
+    catchUp(simulator.matchId, bus).catch((err) => logger.error({ err }, 'catch-up at boot failed'));
     simulator.start().catch((err) => logger.error({ err }, 'simulator failed to start'));
   }
 });

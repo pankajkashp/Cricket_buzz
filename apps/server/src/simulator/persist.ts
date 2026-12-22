@@ -3,6 +3,7 @@ import { toBallDTO, type BallDTO } from '../cricket/ballDto';
 import { createGame, nextDelivery, playerOf } from '../cricket/engine';
 import { seedFrom } from '../cricket/rng';
 import type { GameState, TeamRef } from '../cricket/types';
+import { lockMatch } from '../lib/matchLock';
 import { prisma } from '../lib/prisma';
 
 type Tx = Prisma.TransactionClient;
@@ -59,16 +60,16 @@ async function createNextGame(tx: Tx, matchId: string) {
   return { id: game.id, state };
 }
 
-/** Locks the match row for this transaction, so two callers (even on two instances) can never interleave. */
-async function lockMatch(tx: Tx, matchId: string) {
-  const rows = await tx.$queryRaw<{ currentGameId: string | null }[]>`
-    SELECT "currentGameId" FROM "Match" WHERE id = ${matchId} FOR UPDATE`;
-  if (rows.length === 0) throw new Error(`match ${matchId} not found`);
-  return rows[0]!.currentGameId;
+/** Takes the match lock, so two callers (even on two instances) can never interleave. */
+async function lockCurrentGameId(tx: Tx, matchId: string) {
+  await lockMatch(tx, matchId, 'exclusive');
+  const match = await tx.match.findUnique({ where: { id: matchId }, select: { currentGameId: true } });
+  if (!match) throw new Error(`match ${matchId} not found`);
+  return match.currentGameId;
 }
 
 async function loadOrCreateGame(tx: Tx, matchId: string) {
-  const currentGameId = await lockMatch(tx, matchId);
+  const currentGameId = await lockCurrentGameId(tx, matchId);
   const game = currentGameId ? await tx.game.findUnique({ where: { id: currentGameId } }) : null;
   if (!game || game.status === 'COMPLETED') return createNextGame(tx, matchId);
   return { id: game.id, state: game.state as unknown as GameState };
@@ -162,7 +163,7 @@ export async function recordDelivery(matchId: string): Promise<BallDTO> {
 /** Admin "reset": ends the current game and starts a fresh one. seq is untouched, so it keeps increasing. */
 export async function startNewGame(matchId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    const currentGameId = await lockMatch(tx, matchId);
+    const currentGameId = await lockCurrentGameId(tx, matchId);
     if (currentGameId) {
       await tx.game.updateMany({
         where: { id: currentGameId, status: 'LIVE' },
