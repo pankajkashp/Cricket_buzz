@@ -1,3 +1,4 @@
+import { DEMO_MATCH, TEAMS } from '../../prisma/seed-data';
 import { prisma } from '../../src/lib/prisma';
 import { hashPassword } from '../../src/modules/auth/password';
 
@@ -20,4 +21,22 @@ export async function createUser(opts: { email: string; password: string; name?:
       passwordHash: await hashPassword(opts.password),
     },
   });
+}
+
+/** Inserts the seed teams, players and the demo match (same data and ids as prisma/seed.ts). */
+export async function seedDemo(): Promise<void> {
+  for (const team of TEAMS) {
+    await prisma.team.create({ data: { id: team.id, name: team.name, shortName: team.shortName, colour: team.colour } });
+    await prisma.player.createMany({
+      data: team.players.map((p, i) => ({
+        id: `${team.id}-${String(i + 1).padStart(2, '0')}`,
+        teamId: team.id,
+        name: p.name,
+        role: p.role,
+        battingOrder: i + 1,
+        bowlingRating: p.bowlingRating,
+      })),
+    });
+  }
+  await prisma.match.create({ data: { id: DEMO_MATCH.id, title: DEMO_MATCH.title } });
 }

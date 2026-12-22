@@ -7,3 +7,4 @@ process.env.JWT_SECRET = 'test-secret-that-is-at-least-32-characters-long';
 process.env.CORS_ORIGINS = 'http://localhost:5173';
 process.env.LOG_LEVEL = 'silent';
 process.env.AUTH_RATE_LIMIT_MAX = '10000';
+process.env.SIMULATOR_ENABLED = 'false';

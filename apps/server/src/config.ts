@@ -26,6 +26,9 @@ const EnvSchema = z.object({
   // Per-IP limit on /api/auth/signup and /api/auth/login.
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  // The demo match simulator: on by default, off in tests (tests drive it by hand).
+  SIMULATOR_ENABLED: z.stringbool().default(true),
+  SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(50).max(60_000).default(2500),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
