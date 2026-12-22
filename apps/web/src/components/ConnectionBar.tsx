@@ -1,13 +1,13 @@
 import { useMatch } from '../store/match';
 
-const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 /** Says plainly when the score on screen may be old, and when it is current again. */
 export function ConnectionBar() {
   const { connection, updatedAt, caughtUp } = useMatch();
   const from = updatedAt ? ` Last known score from ${time(updatedAt)}.` : '';
   let text = '';
-  if (connection === 'offline') text = `You are offline.${from}`;
+  if (connection === 'offline') text = `You are offline.${from} You can predict, chat and ask again when you are back.`;
   else if (connection === 'reconnecting') text = `Reconnecting.${from}`;
   else if (caughtUp !== null)
     text = caughtUp === 0 ? 'Back live. You missed nothing.' : `Back live. Caught up ${caughtUp} ${caughtUp === 1 ? 'ball' : 'balls'}.`;

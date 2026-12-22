@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AskPanel } from '../components/AskPanel';
 import { ChatPanel } from '../components/ChatPanel';
@@ -17,9 +17,23 @@ import { useMatchFeed } from '../store/useMatchFeed';
 function Panel({ tab, matchId }: { tab: TabName; matchId: string }) {
   if (tab === 'live') return <Feed matchId={matchId} />;
   if (tab === 'scorecard') return <ScorecardPanel matchId={matchId} />;
-  if (tab === 'predict') return <PredictPanel matchId={matchId} />;
-  if (tab === 'chat') return <ChatPanel matchId={matchId} />;
-  return <AskPanel matchId={matchId} />;
+  return (
+    <OnlineOnly>
+      {tab === 'predict' && <PredictPanel matchId={matchId} />}
+      {tab === 'chat' && <ChatPanel matchId={matchId} />}
+      {tab === 'ask' && <AskPanel matchId={matchId} />}
+    </OnlineOnly>
+  );
+}
+
+/** Offline, every button and field in predict, chat and ask is disabled at once. The connection bar says why. */
+function OnlineOnly({ children }: { children: ReactNode }) {
+  const offline = useMatch((s) => s.connection === 'offline');
+  return (
+    <fieldset disabled={offline} className="contents">
+      {children}
+    </fieldset>
+  );
 }
 
 /** On iPhones the keyboard covers the page without resizing it. The chat uses this height to stay above it. */
@@ -63,7 +77,8 @@ export function MatchPage() {
   const status = (
     <>
       <ConnectionBar />
-      {error && <ErrorState message={error.message} onRetry={retry} />}
+      {/* Without internet the bar above says it all, and the last known score is on the screen. */}
+      {error && (navigator.onLine || !state) && <ErrorState message={error.message} onRetry={retry} />}
     </>
   );
   const panel = (name: TabName) => <Panel tab={name} matchId={id} />;

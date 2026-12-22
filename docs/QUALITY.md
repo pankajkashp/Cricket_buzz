@@ -161,3 +161,12 @@ Two real processes, one Postgres, one Redis, 25 fans on each. After 15 s one ser
 Innings summary with the real AI (`test/live/summary-eval.ts`, 5 innings): 4 written by the AI and accepted by the check, 1 from the template because
 both providers were over their limit at that moment.
 
+## Offline, wicket alerts and voice (Phase 10), local
+
+- Real push, 23 Dec: Chrome on macOS, alerts switched on with the button, then a real wicket of the demo match arrived through Google's push service
+  as "WICKET! Arjun Vemula, 59/1". Playwright starts Chrome without its push connection, so this check runs with that flag removed.
+- Not checked: an Android phone and an iPhone.
+- Offline: `e2e/offline.spec.ts` stops the network, opens the app fresh and finds the scorecard with its time. 8 of 8 runs passed.
+- Voice: `e2e/voice.spec.ts` replaces the browser's speech recognition (a test browser has no microphone). Two Hindi questions, one in Devanagari
+  and one in Latin letters, were answered correctly by the real AI.
+- `GET /balls?since=0` stopped at 1000 balls until 23 Dec. Now it returns every ball: 2546 balls in 0.11 s, none missing.

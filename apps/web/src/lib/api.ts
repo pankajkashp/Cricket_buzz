@@ -18,13 +18,13 @@ export class ApiError extends Error {
 /** The slowest thing the server does is an AI answer (about 12 s at worst). After this we stop waiting and say so. */
 const TIMEOUT_MS = 20_000;
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   const token = useAuth.getState().session?.token;
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         ...(body !== undefined && { 'content-type': 'application/json' }),
         ...(token && { authorization: `Bearer ${token}` }),

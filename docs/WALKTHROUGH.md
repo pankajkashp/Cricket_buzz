@@ -156,3 +156,21 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
 - **What breaks first at 100,000 fans?** Not the bowling: one ball is one transaction, however many fans there are. It is the fan-out: each server
   must write every ball to each of its sockets. So we add servers behind a load balancer; Redis gives each server one copy of the ball.
 
+## Offline, wicket alerts and voice (Phase 10)
+
+- **What does the service worker do?** `apps/web/src/sw.js`, about 50 lines, written by hand. On install it stores the app's files. A page comes
+  from the network first and from the store only without internet, so a new version is seen at once. Files with a hash in their name come from the
+  store. The build fills in the file list and a version (a hash of that list); a new version deletes the old store.
+- **Why does it never cache `/api`?** A cached score would look live and be wrong, and login answers do not belong in a cache. The last score is
+  saved by the page itself in `localStorage` after every ball, with its time, and it is shown as "Not live" with that time.
+- **How does a wicket reach a closed app?** The browser gives us an address at its push service (Google, Mozilla, Apple). We store it in
+  `PushSubscription`. After a wicket is stored and broadcast, `sendWicketAlert` posts to every address, 20 at a time. The text is encrypted for that
+  browser. The push service wakes our service worker, which shows the notification.
+- **What is VAPID?** A key pair that proves to the push service that the message is from us. We derive it from `JWT_SECRET` with HKDF, so there is
+  no extra secret to set. The cost: a new `JWT_SECRET` means fans switch their alerts on again.
+- **What can go wrong with a push endpoint?** It is a URL from a client that our server calls (SSRF). `schemas.ts` allows only https on the hosts of
+  the known push services, without a port. A fan can only remove their own subscription, and has at most 5.
+- **Does our server hear the fan?** No. The browser turns speech into text (Chrome does that on Google's servers) and only the text goes to
+  `/ask`, like a typed question. Firefox has no speech recognition, so the microphone is not shown there.
+- **Why does `/balls` stream?** The contract says every ball after `seq`. Two days of balls are about 40 MB, so the answer is read and sent 1000
+  balls at a time, and the server never holds more than that per request.

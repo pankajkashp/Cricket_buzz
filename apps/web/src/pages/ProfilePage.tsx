@@ -1,4 +1,5 @@
 import { Navigate } from 'react-router';
+import { InstallButton } from '../components/InstallButton';
 import { PickList } from '../components/PredictPanel';
 import { EmptyState, ErrorState } from '../components/states';
 import { DEMO_MATCH } from '../lib/api';
@@ -21,9 +22,12 @@ export function ProfilePage() {
             {role === 'ADMIN' && ', admin'}
           </p>
         </div>
-        <button type="button" onClick={signOut} className="button button-quiet">
-          Sign out
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <InstallButton />
+          <button type="button" onClick={signOut} className="button button-quiet">
+            Sign out
+          </button>
+        </div>
       </div>
       {me && (
         <dl className="grid grid-cols-3 border-y border-line">

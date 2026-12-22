@@ -7,6 +7,7 @@ import { useMatch } from '../store/match';
 import { BallChip, labelOf } from './BallChip';
 import { EmptyState } from './states';
 import { SummaryCard } from './SummaryCard';
+import { WicketAlerts } from './WicketAlerts';
 
 function FeedRow({ ball, text }: { ball: BallDTO; text: string | undefined }) {
   const label = labelOf(ball);
@@ -115,6 +116,8 @@ export function Feed({ matchId }: { matchId: string }) {
   const latestSummary = useSummaries(matchId).data?.[0];
   if (balls.length === 0) {
     if (loading) return <div role="status" aria-label="Loading the balls" className="skeleton h-96" />;
+    // "teams" is there: a score from an earlier visit is on the screen, but the balls are not stored on this device.
+    if (teams) return <EmptyState title="The balls need a connection">They load by themselves when you are back online.</EmptyState>;
     return <EmptyState title="No ball bowled yet">The first one appears here by itself.</EmptyState>;
   }
   const overs = finishedOvers(balls);
@@ -125,6 +128,9 @@ export function Feed({ matchId }: { matchId: string }) {
       <h2 id="feed-title" className="heading heading-block mb-2 lg:sr-only">
         Ball by ball
       </h2>
+      <div className="mb-2">
+        <WicketAlerts />
+      </div>
       <NewBalls lastSeq={balls.at(-1)!.seq} />
       <ol className="divide-y divide-line">
         {balls

@@ -30,9 +30,9 @@ Tick an item only when it **works on the live link**. Update it after every phas
 - [x] **G2** innings summary with exactly 3 grounded highlights
 
 ## Bonus
-- [ ] PWA installable + offline last-known scorecard
-- [ ] Wicket push notifications
-- [ ] Voice Ask the match
+- [x] PWA installable + offline last-known scorecard
+- [x] Wicket push notifications (real push received in desktop Chrome)
+- [x] Voice Ask the match
 
 ## Engineering (15 pts)
 - [ ] Unit tests (engine, scoring, limiter, validators)

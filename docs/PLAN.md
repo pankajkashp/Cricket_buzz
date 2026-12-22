@@ -33,7 +33,7 @@ Section 12 has draft answers.
 See `CLAUDE.md`. Key reasons, for the walkthrough:
 - **Postgres + Prisma.** Ball order (`UNIQUE(matchId, seq)`), one-prediction-per-over (`UNIQUE(userId, gameId, innings, over)`) and "save ball + update score atomically" are all relational guarantees. Postgres gives them natively.
 - **Native `ws` over Socket.IO.** The contract is a plain WebSocket URL, and graders will connect with a plain client. Socket.IO needs its own client protocol, so a plain client could not talk to it.
-- **Redis.** Used for pub/sub (G1), the shared sliding-window chat limiter, and the simulator leader lock.
+- **Redis.** Used for pub/sub (G1), and the shared sliding-window chat limiter. The simulator needs no leader lock: the database lock decides who bowls (see WALKTHROUGH.md).
 - **Single Render service serving API + WS + static web.** One origin means no CORS problems and `wss://same-host/ws` just works.
 
 ---
@@ -50,9 +50,9 @@ See `CLAUDE.md`. Key reasons, for the walkthrough:
                 │        │        ▼                 │                     │
                 │        ├──▶ PostgreSQL (balls, users, predictions, chat)│
                 │        └──▶ Redis  pub/sub "match:demo"  ──────────────┘│
-                │              rate-limit keys, leader lock               │
+                │              rate-limit keys                            │
                 └─────────────────────────────────────────────────────────┘
- * Only the instance holding the Redis leader lock runs the simulator and the AI worker.
+ * Every instance runs the simulator loop; a Postgres lock lets only one of them bowl each ball, and that one does the follow-up work.
  External: Groq API (commentary, moderation, ask-intent, summaries)
 ```
 
@@ -109,7 +109,7 @@ krikbuzz-live/
 │  ├─ server/
 │  │  ├─ prisma/ schema.prisma, migrations/, seed.ts, seed-data.ts
 │  │  ├─ src/
-│  │  │  ├─ index.ts              # boot: config → db → redis → http+ws → leader tasks
+│  │  │  ├─ index.ts              # boot: config → db → redis → http+ws → simulator
 │  │  │  ├─ app.ts                # express app (exported for supertest)
 │  │  │  ├─ config.ts             # zod-validated env
 │  │  │  ├─ lib/                  # prisma, redis, logger, errors, http helpers
@@ -121,7 +121,7 @@ krikbuzz-live/
 │  │  │  │  ├─ chat/              # routes, service, slidingWindow.ts, moderation.ts
 │  │  │  │  └─ ask/               # intents.ts, queries.ts, answer.ts, guard.ts
 │  │  │  ├─ cricket/              # engine.ts (pure), rng.ts, types.ts, scorecard.ts
-│  │  │  ├─ simulator/            # loop.ts, persist.ts, leader.ts
+│  │  │  ├─ simulator/            # loop.ts, persist.ts
 │  │  │  ├─ realtime/             # hub.ts, replay.ts, bus.ts (redis pub/sub)
 │  │  │  └─ ai/                   # provider.ts, groq.ts, commentary.ts, summary.ts, worker.ts
 │  │  └─ test/ unit/, integration/, load/ws-load.ts
@@ -262,7 +262,7 @@ Budget is zero. Everything below is a free tier, and the speed choices are liste
 |---|---|---|---|
 | API + WS hub + simulator + AI worker + built web app | **Render free web service** (native Node, `render.yaml`) | Singapore | persistent Node process with WebSockets; Singapore is the closest free region to India |
 | Postgres | **Supabase free** | Singapore (ap-southeast-1) | same region as Render, so each per-ball transaction is a few ms; 500 MB is plenty for a week of balls |
-| Redis | **Redis Cloud free** (30 MB, no command cap) | nearest AP region | pub/sub, chat limiter, leader lock. Optional: without `REDIS_URL` the app uses an in-process bus and limiter |
+| Redis | **Redis Cloud free** (30 MB, no command cap) | nearest AP region | pub/sub, chat limiter. Optional: without `REDIS_URL` the app uses an in-process bus and limiter |
 | Keep-alive | **cron-job.org** hitting `/api/health` every 10 min | — | Render free sleeps after 15 min without inbound traffic; the simulator makes none. One always-on service uses ~720 of the 750 free hours |
 | Frontend mirror (optional) | **Vercel** | edge CDN | fast showcase URL; talks to the Render API/WS cross-origin |
 | LLM | **Groq free** → **Gemini free** fallback → template | — | no paid tier |
@@ -348,7 +348,7 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 | Free LLM quotas at ~24 balls/min | AI only while fans are connected; Groq → Gemini fallback; template line; never blocks the feed |
 | Render free sleeps → simulator stops | cron-job.org keep-alive every 10 min; restart recovery from the DB snapshot |
 | Seq gaps/dupes during replay | subscribe-first replay + client dedupe + integration test |
-| Two instances both simulating (G1) | Redis `SET NX PX` leader lock with renewal; a ball insert conflict fails safely due to `UNIQUE(matchId, seq)` |
+| Two instances both simulating (G1) | A Postgres advisory lock per match, and a turn is skipped when the last ball is young; a ball insert conflict fails safely due to `UNIQUE(matchId, seq)` |
 | Restart mid-over | state snapshot in the same transaction as the ball |
 | Grader's prediction timing | `GET /state` exposes `predictionWindow {innings, over}`; clear 409 errors |
 | UI looks "AI-generic" | DESIGN.md rules, custom fonts and colours, no default shadcn look |
@@ -375,7 +375,7 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 7. **Rate limit** → a Redis sorted-set sliding window, 5 per 10 s per user per match. 429 with a `Retry-After` header.
 8. **WS auth** → reading is public (the scoreboard is public). The client sends no commands except `ping`. An optional `token` query param links the socket to a user for personal events.
 9. **`/simulate` body** → `{action: "step" | "pause" | "resume" | "reset"}`, default `"step"`. `reset` starts a new game; seq keeps increasing.
-10. **`/balls` volume** → returns every ball after `since`, but capped at `limit` (default 1000, max 5000) with `hasMore` and `nextSince`, documented in the API docs.
+10. **`/balls` volume** → returns every ball after `since`, sent page by page so memory stays small. A client that wants pages adds `limit` (max 5000) and reads `hasMore` and `nextSince`.
 11. **Commentary language** → English for every ball. Hindi is generated on demand later only if time allows (bonus polish, not required).
 12. **Teams/players** → fictional names (no real players), 4 teams rotating so demo games feel varied.
 13. **Leaderboard ties** → more exact hits first, then whoever reached the score earlier. Only scored predictions count; VOID ones do not.

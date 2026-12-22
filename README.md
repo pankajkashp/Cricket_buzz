@@ -38,7 +38,7 @@ The ball is always sent first. Everything slower runs behind it and cannot delay
 | `POST /api/auth/signup`, `/login` | all | `{ token, user }` |
 | `GET /api/matches` | all | list with live score |
 | `GET /api/matches/:id/state` | all | full scorecard |
-| `GET /api/matches/:id/balls?since=<seq>` | all | balls after `seq`, ascending |
+| `GET /api/matches/:id/balls?since=<seq>` | all | every ball after `seq`, ascending. Optional `limit` for pages |
 | `WS /ws?matchId=<id>&since=<seq>` | all | missed balls, then live ones |
 | `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`, `over` counts from 0 |
 | `GET /api/matches/:id/leaderboard` | all | top 10, plus `me` when logged in |
@@ -46,6 +46,9 @@ The ball is always sent first. Everything slower runs behind it and cannot delay
 | `GET /api/matches/:id/chat?before=<id>` | all | chat history, newest first |
 | `GET /api/matches/:id/commentary?since=<seq>` | all | stored commentary lines, ascending |
 | `POST /api/matches/:id/ask` | all | `{ question }`; returns `{ answer, intent, facts, evidence }` |
+| `GET /api/matches/:id/summaries` | all | innings summaries with 3 highlights and their balls |
+| `GET /api/push/public-key` | all | key for wicket notifications |
+| `POST`, `DELETE /api/push/subscribe` | fan | switch the alerts of this browser on or off |
 | `POST /api/matches/:id/simulate` | admin | `step`, `pause`, `resume`, `reset` |
 
 ## Run it locally

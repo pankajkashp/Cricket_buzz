@@ -2,6 +2,7 @@ import { Play } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ConnectionBar } from '../components/ConnectionBar';
+import { InstallButton } from '../components/InstallButton';
 import { LiveAnnouncer } from '../components/LiveAnnouncer';
 import { LiveTag } from '../components/LiveTag';
 import { OverStrip } from '../components/OverStrip';
@@ -134,6 +135,9 @@ export function HomePage() {
             <p>Who is the top scorer? What came off the last 5 overs? When did the wickets fall?</p>
             <p className="text-muted">Answers come from the balls that were bowled, nothing else.</p>
           </Preview>
+        </div>
+        <div className="justify-self-start empty:hidden">
+          <InstallButton />
         </div>
       </div>
       <LiveAnnouncer />

@@ -61,11 +61,11 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
       store.reset(matchId);
       setError(null);
       const { lastSeq } = await loadState();
+      saveLastScore();
       const since = Math.max(0, lastSeq - FIRST_BALLS);
       const balls = await fetchBalls(matchId, since);
       if (stopped) return;
       store.addBalls(balls);
-      saveLastScore();
 
       socket = new MatchSocket({
         since: balls.at(-1)?.seq ?? lastSeq,
@@ -77,6 +77,7 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
         onBall(ball) {
           const before = useMatch.getState().state;
           store.addBalls([ball]);
+          saveLastScore(); // after every ball: the connection can go at any moment
           if (before && needsResync(before, ball)) resync();
           if (ball.events.overEnd || ball.events.inningsEnd) void queries.invalidateQueries({ queryKey: keys.overs(matchId) });
         },
