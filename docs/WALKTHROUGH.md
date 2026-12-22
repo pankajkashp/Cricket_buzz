@@ -138,3 +138,21 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   from the last *stored* ball, not from its own start. Under the match lock `recordIfDue` checks the age of the last ball, so only one of the two
   bowls. The other one emits `behind`, and its hub sends the ball to its own fans from the database (`hub.catchUp`). Before this fix a deploy
   could stretch one gap to 3.4 s. `simulator/loop.ts`, `simulator/persist.ts`
+
+## Two servers and the innings summary (Phase 09)
+
+- **How do two servers share one match?** Every server runs the same loop. Whoever takes the match lock in Postgres first bowls the ball; the
+  other one sees that the last ball is young and skips its turn (`recordIfDue`). So there is always exactly one bowler, without a leader. Redis
+  pub/sub carries the ball to the fans on the other server.
+- **Why no leader lock in Redis?** We planned one. With a leader, a crash means waiting until its lock expires (4 to 10 s without a ball), and
+  a match that stops when Redis is down. Here the other server bowls the next ball on time, because it was trying all along.
+- **Redis pub/sub loses messages. What then?** `seq` shows it. A server that skipped its turn also asks the database for balls its fans have not
+  seen (`hub.catchUp`), so a lost message is repaired within one ball. The browser checks `seq` too.
+- **How does the innings summary stay grounded?** `modules/summary/facts.ts` counts everything and writes the possible highlights. The AI only
+  picks exactly 3 of them by id and writes at most 60 words. `problemWith` rejects a wrong count, an unknown id, a name or a number that is not
+  in the facts, and a number next to the wrong player. Then the template is used.
+- **What if the server dies while the AI writes?** Nothing is stored yet, so the innings is still "finished without a summary" and the next start
+  or the next game end finds it (`summariseInnings`). `inningsId` is unique, so there is never a second one.
+- **What breaks first at 100,000 fans?** Not the bowling: one ball is one transaction, however many fans there are. It is the fan-out: each server
+  must write every ball to each of its sockets. So we add servers behind a load balancer; Redis gives each server one copy of the ball.
+

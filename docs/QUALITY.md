@@ -148,3 +148,16 @@ Known limits:
   live deploy: longest gap 2539 ms. Locally three hand-overs between real processes: no ball missing, longest gap 2828 ms.
 - Colour contrast is a unit test (`apps/web/test/contrast.test.ts`): every text colour on every ground, both themes, and white on all team colours, is
   at least 4.5 to 1.
+
+## Two servers (Phase 09), measured locally with `npm run scale:demo`
+
+Two real processes, one Postgres, one Redis, 25 fans on each. After 15 s one server is killed with SIGKILL and its fans reconnect to the other.
+
+- 14 balls, 50 fans: 0 fans with a missing or repeated ball.
+- Time between balls: shortest 2495 ms, longest 2503 ms. The kill caused no gap.
+- From the first fan to the others: p50 1 ms, p95 3 ms.
+- Not measured on the live link: the free plan allows one instance only.
+
+Innings summary with the real AI (`test/live/summary-eval.ts`, 5 innings): 4 written by the AI and accepted by the check, 1 from the template because
+both providers were over their limit at that moment.
+

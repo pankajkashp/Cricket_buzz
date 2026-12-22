@@ -19,13 +19,13 @@ import { SimulatorLoop } from './simulator/loop';
 const simulator = new SimulatorLoop('demo', config.SIMULATOR_INTERVAL_MS);
 const bus = createBus(config.REDIS_URL);
 const hub = new Hub(bus);
-connectAfterBall(simulator, bus);
 simulator.on('behind', () => {
   hub.catchUp(simulator.matchId).catch((err) => logger.error({ err }, 'showing the missed balls failed'));
 });
 
 const redis = config.REDIS_URL ? createRedis(config.REDIS_URL, 'limits') : null;
 const llm = createLlm(config);
+connectAfterBall(simulator, bus, llm, () => hub.clientCount > 0);
 const commentary = new CommentaryWorker({
   bus,
   llm,

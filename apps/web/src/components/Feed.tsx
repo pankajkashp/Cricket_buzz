@@ -1,10 +1,12 @@
 import { ArrowUp, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { finishedOvers, type Over } from '../lib/overs';
+import { useSummaries } from '../lib/queries';
 import type { BallDTO } from '../lib/types';
 import { useMatch } from '../store/match';
 import { BallChip, labelOf } from './BallChip';
 import { EmptyState } from './states';
+import { SummaryCard } from './SummaryCard';
 
 function FeedRow({ ball, text }: { ball: BallDTO; text: string | undefined }) {
   const label = labelOf(ball);
@@ -105,11 +107,12 @@ function OverRow({ over }: { over: Over }) {
 
 const LATEST = 5;
 
-export function Feed() {
+export function Feed({ matchId }: { matchId: string }) {
   const balls = useMatch((s) => s.balls);
   const commentary = useMatch((s) => s.commentary);
   const teams = useMatch((s) => s.state?.game);
   const loading = useMatch((s) => s.connection === 'connecting');
+  const latestSummary = useSummaries(matchId).data?.[0];
   if (balls.length === 0) {
     if (loading) return <div role="status" aria-label="Loading the balls" className="skeleton h-96" />;
     return <EmptyState title="No ball bowled yet">The first one appears here by itself.</EmptyState>;
@@ -131,6 +134,11 @@ export function Feed() {
             <FeedRow key={ball.seq} ball={ball} text={commentary[ball.seq]} />
           ))}
       </ol>
+      {latestSummary && (
+        <div className="mt-6">
+          <SummaryCard item={latestSummary} />
+        </div>
+      )}
       {[2, 1].map((innings) => {
         const rows = overs.filter((o) => o.innings === innings);
         return (

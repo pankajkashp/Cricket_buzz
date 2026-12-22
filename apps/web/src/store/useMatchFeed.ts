@@ -100,7 +100,8 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
           caughtUpTimer = setTimeout(() => set({ caughtUp: null }), CAUGHT_UP_MS);
           resync();
           // Chat, results and ranks that were sent while we were away.
-          for (const key of [keys.chat, keys.predictions, keys.leaderboard, keys.overs]) void queries.invalidateQueries({ queryKey: key(matchId) });
+          for (const key of [keys.chat, keys.predictions, keys.leaderboard, keys.overs, keys.summaries])
+            void queries.invalidateQueries({ queryKey: key(matchId) });
         },
       });
       socket.connect();

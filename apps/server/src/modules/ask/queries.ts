@@ -190,11 +190,13 @@ const QUERIES: Partial<Record<Intent, Query>> = {
     const runs = inThem.reduce((sum, b) => sum + b.totalRuns, 0);
     const wickets = inThem.filter((b) => b.isWicket).length;
     const team = c.teamName(inn.battingTeamId);
-    return say(
-      `${team} scored ${plural(runs, 'run')} and lost ${plural(wickets, 'wicket')} in the last ${plural(overs.length, 'completed over')}.`,
-      { team, completedOvers: overs.length, runs, wicketsLost: wickets },
-      seqs(inThem.filter((b) => b.totalRuns >= 4 || b.isWicket)),
-    );
+    const facts = { team, completedOvers: overs.length, runs, wicketsLost: wickets };
+    const proof = seqs(inThem.filter((b) => b.totalRuns >= 4 || b.isWicket));
+    const scored = `${team} scored ${plural(runs, 'run')} and lost ${wickets === 0 ? 'no wicket' : plural(wickets, 'wicket')}`;
+    if (overs.length < q.overs) {
+      return exactly(`Only ${plural(overs.length, 'over')} ${overs.length === 1 ? 'has' : 'have'} been completed in this innings: ${scored}.`, facts, proof);
+    }
+    return say(`${scored} in the last ${overs.length === 1 ? 'completed over' : `${overs.length} completed overs`}.`, facts, proof);
   },
   HIGHEST_STRIKE_RATE: (c, q) => {
     const MIN_BALLS = 10; // one lucky six off one ball is not a strike rate

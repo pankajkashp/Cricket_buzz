@@ -15,7 +15,7 @@ import { useMatch } from '../store/match';
 import { useMatchFeed } from '../store/useMatchFeed';
 
 function Panel({ tab, matchId }: { tab: TabName; matchId: string }) {
-  if (tab === 'live') return <Feed />;
+  if (tab === 'live') return <Feed matchId={matchId} />;
   if (tab === 'scorecard') return <ScorecardPanel matchId={matchId} />;
   if (tab === 'predict') return <PredictPanel matchId={matchId} />;
   if (tab === 'chat') return <ChatPanel matchId={matchId} />;

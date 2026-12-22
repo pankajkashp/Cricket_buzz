@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
 import type { Game, Innings } from '../lib/types';
 import { useMatch } from '../store/match';
+import { useSummaries } from '../lib/queries';
 import { EmptyState } from './states';
+import { SummaryCard } from './SummaryCard';
 
 const Charts = lazy(() => import('./Charts')); // the chart library is big: load it only here
 
@@ -114,6 +116,7 @@ function InningsCard({ inn, game }: { inn: Innings; game: Game }) {
 
 export function ScorecardPanel({ matchId }: { matchId: string }) {
   const game = useMatch((s) => s.state?.game);
+  const summaries = useSummaries(matchId).data?.filter((s) => s.gameId === game?.id) ?? [];
   const started = game?.innings.filter((i) => i.bowling.length > 0) ?? [];
   return (
     <section aria-labelledby="scorecard-title">
@@ -127,7 +130,14 @@ export function ScorecardPanel({ matchId }: { matchId: string }) {
       ) : (
         <div className="grid gap-10 pt-2">
           {started.toReversed().map((inn) => (
-            <InningsCard key={inn.number} inn={inn} game={game} />
+            <div key={inn.number} className="grid gap-4">
+              <InningsCard inn={inn} game={game} />
+              {summaries
+                .filter((s) => s.innings === inn.number)
+                .map((s) => (
+                  <SummaryCard key={s.innings} item={s} />
+                ))}
+            </div>
           ))}
           <Suspense fallback={<div role="status" aria-label="Loading the charts" className="skeleton h-72" />}>
             <Charts matchId={matchId} game={game} />

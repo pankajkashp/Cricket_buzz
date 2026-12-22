@@ -20,12 +20,14 @@ export const fakeAi: LlmProvider = {
 export function testApp(bus: Bus = new LocalBus(), heartbeatMs?: number) {
   const simulator = new SimulatorLoop('demo', 50);
   const hub = new Hub(bus, heartbeatMs);
-  connectAfterBall(simulator, bus);
+  const llm: LlmProvider = { complete: (request) => fakeAi.complete(request) };
+  connectAfterBall(simulator, bus, llm, () => hub.clientCount > 0);
+  simulator.on('behind', () => void hub.catchUp('demo'));
   const app = createApp({
     simulator,
     hub,
     bus,
-    llm: { complete: (request) => fakeAi.complete(request) },
+    llm,
     chatLimiter: new MemorySlidingWindow(CHAT_LIMIT, CHAT_WINDOW_MS),
     askLimiter: new MemorySlidingWindow(ASK_LIMIT, ASK_WINDOW_MS),
   });

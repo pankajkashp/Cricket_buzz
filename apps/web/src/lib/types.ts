@@ -32,3 +32,13 @@ export type Leaderboard = { leaderboard: Rank[]; me?: Rank | null };
 export type ChatMessage = { id: string; text: string; createdAt: string; user: { id: string; name: string } };
 export type OverTotal = { innings: number; over: number; runs: number; wickets: number; boundary: boolean };
 export type Answer = { answer: string; intent: string; evidence: { seq: number; over: string; text: string }[] };
+
+/** What the AI (or our template) wrote about a finished innings. Every highlight comes with the balls that prove it. */
+export type InningsSummary = {
+  gameId: string;
+  innings: number;
+  team: { id: string; name: string; colour: string };
+  score: string;
+  summary: string;
+  highlights: { text: string; evidence: { seq: number; over: string; text: string }[] }[];
+};

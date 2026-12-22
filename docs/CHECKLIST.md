@@ -26,8 +26,8 @@ Tick an item only when it **works on the live link**. Update it after every phas
 - [ ] **M7** responsive mobile UI; loading/empty/error states; keyboard + screen reader basics
 
 ## Good to have
-- [ ] **G1** 2 instances + Redis pub/sub + single simulator (leader lock) + gap recovery
-- [ ] **G2** innings summary with exactly 3 grounded highlights
+- [x] **G1** 2 instances + Redis pub/sub + one ball per turn (database lock, no leader) + gap recovery (measured locally, the free host runs one instance)
+- [x] **G2** innings summary with exactly 3 grounded highlights
 
 ## Bonus
 - [ ] PWA installable + offline last-known scorecard

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { notFound } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
+import { getSummaries } from '../summary/service';
 import type { SimulatorLoop } from '../../simulator/loop';
 import { BallsQuery, MatchParams, SimulateBody } from './schemas';
 import { getBallsSince, getCommentarySince, getMatch, getMatchState, getOvers, listMatches } from './service';
@@ -32,6 +33,11 @@ export function matchesRouter(simulator: SimulatorLoop) {
   router.get('/:id/overs', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
     res.json({ overs: await getOvers(id) });
+  });
+
+  router.get('/:id/summaries', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    res.json({ summaries: await getSummaries(id) });
   });
 
   // Stored commentary lines, for a client that loads the page in the middle of a match.

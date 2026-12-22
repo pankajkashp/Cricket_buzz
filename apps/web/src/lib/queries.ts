@@ -1,7 +1,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { api, type ApiError } from './api';
 import { useAuth } from './auth';
-import type { ChatMessage, FeedMessage, Leaderboard, OverTotal, Prediction } from './types';
+import type { ChatMessage, FeedMessage, Leaderboard, OverTotal, Prediction, InningsSummary } from './types';
 
 /** What we ask the server for, and how socket messages update those answers without asking again. */
 
@@ -13,6 +13,7 @@ export const keys = {
   predictions: (matchId: string, userId?: string) => ['predictions', matchId, ...(userId ? [userId] : [])],
   chat: (matchId: string) => ['chat', matchId],
   overs: (matchId: string) => ['overs', matchId],
+  summaries: (matchId: string) => ['summaries', matchId],
 };
 
 export function useLeaderboard(matchId: string) {
@@ -47,6 +48,13 @@ export function useOvers(matchId: string) {
   });
 }
 
+export function useSummaries(matchId: string) {
+  return useQuery<InningsSummary[], ApiError>({
+    queryKey: keys.summaries(matchId),
+    queryFn: () => api<{ summaries: InningsSummary[] }>(`/matches/${matchId}/summaries`).then((r) => r.summaries),
+  });
+}
+
 /** Our own message arrives twice, as the answer to our request and over the socket: the id keeps it single. */
 export function addChatMessage(queries: QueryClient, matchId: string, message: ChatMessage): void {
   queries.setQueryData<ChatMessage[]>(keys.chat(matchId), (old) =>
@@ -63,6 +71,7 @@ export function handleSocketMessage(queries: QueryClient, matchId: string, msg: 
       return old && { leaderboard: top, ...(old.me !== undefined && { me: me ?? null }) };
     });
   }
+  if (msg.type === 'innings_summary') void queries.invalidateQueries({ queryKey: keys.summaries(matchId) });
   if (msg.type === 'prediction_scored') {
     void queries.invalidateQueries({ queryKey: keys.predictions(matchId) });
     void queries.invalidateQueries({ queryKey: keys.leaderboard(matchId) });
