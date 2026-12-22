@@ -99,65 +99,86 @@ async function syncInnings(tx: Tx, gameId: string, state: GameState) {
  * If anything fails, nothing is stored: no seq gap, no ball without a snapshot.
  * Returns the ball DTO, ready to broadcast after the commit.
  */
-export async function recordDelivery(matchId: string): Promise<BallDTO> {
+export function recordDelivery(matchId: string): Promise<BallDTO> {
+  return prisma.$transaction((tx) => bowl(tx, matchId));
+}
+
+/**
+ * The same, unless the last ball is younger than `minGapMs`: then it stores nothing and returns null.
+ * During a deploy the old and the new process both run a loop for a few seconds. The check happens under the
+ * match lock, so whoever comes second sees the first one's ball and leaves it at that.
+ */
+export function recordIfDue(matchId: string, minGapMs: number): Promise<BallDTO | null> {
   return prisma.$transaction(async (tx) => {
-    const game = await loadOrCreateGame(tx, matchId);
-    const { state, delivery: d } = nextDelivery(game.state);
-
-    const { lastSeq: seq } = await tx.match.update({
-      where: { id: matchId },
-      data: { lastSeq: { increment: 1 } }, // UPDATE ... SET "lastSeq" = "lastSeq" + 1 RETURNING
-      select: { lastSeq: true },
-    });
-
-    await syncInnings(tx, game.id, state);
-    const inningsRow = await tx.innings.findUniqueOrThrow({
-      where: { gameId_number: { gameId: game.id, number: d.innings } },
-      select: { id: true },
-    });
-
-    const ball = await tx.ball.create({
-      data: {
-        matchId,
-        seq,
-        gameId: game.id,
-        inningsId: inningsRow.id,
-        innings: d.innings,
-        over: d.over,
-        ballInOver: d.ballInOver,
-        isLegal: d.isLegal,
-        strikerId: d.strikerId,
-        nonStrikerId: d.nonStrikerId,
-        bowlerId: d.bowlerId,
-        batRuns: d.batRuns,
-        extraType: d.extra?.type ?? null,
-        extraRuns: d.extra?.runs ?? 0,
-        totalRuns: d.totalRuns,
-        isWicket: d.wicket !== null,
-        wicketType: d.wicket?.type ?? null,
-        dismissedId: d.wicket?.playerOutId ?? null,
-        freeHit: d.freeHit,
-        scoreRuns: d.score.runs,
-        scoreWickets: d.score.wickets,
-        scoreLegalBalls: d.score.legalBalls,
-        overEnd: d.events.overEnd,
-        inningsEnd: d.events.inningsEnd,
-        gameEnd: d.events.gameEnd,
-      },
-    });
-
-    await tx.game.update({
-      where: { id: game.id },
-      data: {
-        state: state as unknown as Prisma.InputJsonValue,
-        ...(d.events.gameEnd ? { status: 'COMPLETED', result: state.result, endedAt: new Date() } : {}),
-      },
-      select: { id: true }, // don't send the big snapshot back: the free database has a traffic limit
-    });
-    await tx.aiJob.create({ data: { kind: 'COMMENTARY', refId: String(ball.id) } });
-
-    return toBallDTO({ ...ball, target: d.target, result: d.result }, (id) => playerOf(state, id).name);
+    await lockMatch(tx, matchId, 'exclusive');
+    const last = await lastBallAt(matchId, tx);
+    return last !== null && Date.now() - last < minGapMs ? null : bowl(tx, matchId);
   });
+}
+
+/** When the newest ball was stored (ms), or null before the first one. */
+export async function lastBallAt(matchId: string, db: Tx = prisma): Promise<number | null> {
+  const last = await db.ball.findFirst({ where: { matchId }, orderBy: { seq: 'desc' }, select: { createdAt: true } });
+  return last && last.createdAt.getTime();
+}
+
+async function bowl(tx: Tx, matchId: string): Promise<BallDTO> {
+  const game = await loadOrCreateGame(tx, matchId);
+  const { state, delivery: d } = nextDelivery(game.state);
+
+  const { lastSeq: seq } = await tx.match.update({
+    where: { id: matchId },
+    data: { lastSeq: { increment: 1 } }, // UPDATE ... SET "lastSeq" = "lastSeq" + 1 RETURNING
+    select: { lastSeq: true },
+  });
+
+  await syncInnings(tx, game.id, state);
+  const inningsRow = await tx.innings.findUniqueOrThrow({
+    where: { gameId_number: { gameId: game.id, number: d.innings } },
+    select: { id: true },
+  });
+
+  const ball = await tx.ball.create({
+    data: {
+      matchId,
+      seq,
+      gameId: game.id,
+      inningsId: inningsRow.id,
+      innings: d.innings,
+      over: d.over,
+      ballInOver: d.ballInOver,
+      isLegal: d.isLegal,
+      strikerId: d.strikerId,
+      nonStrikerId: d.nonStrikerId,
+      bowlerId: d.bowlerId,
+      batRuns: d.batRuns,
+      extraType: d.extra?.type ?? null,
+      extraRuns: d.extra?.runs ?? 0,
+      totalRuns: d.totalRuns,
+      isWicket: d.wicket !== null,
+      wicketType: d.wicket?.type ?? null,
+      dismissedId: d.wicket?.playerOutId ?? null,
+      freeHit: d.freeHit,
+      scoreRuns: d.score.runs,
+      scoreWickets: d.score.wickets,
+      scoreLegalBalls: d.score.legalBalls,
+      overEnd: d.events.overEnd,
+      inningsEnd: d.events.inningsEnd,
+      gameEnd: d.events.gameEnd,
+    },
+  });
+
+  await tx.game.update({
+    where: { id: game.id },
+    data: {
+      state: state as unknown as Prisma.InputJsonValue,
+      ...(d.events.gameEnd ? { status: 'COMPLETED', result: state.result, endedAt: new Date() } : {}),
+    },
+    select: { id: true }, // don't send the big snapshot back: the free database has a traffic limit
+  });
+  await tx.aiJob.create({ data: { kind: 'COMMENTARY', refId: String(ball.id) } });
+
+  return toBallDTO({ ...ball, target: d.target, result: d.result }, (id) => playerOf(state, id).name);
 }
 
 /** Admin "reset": ends the current game and starts a fresh one. seq is untouched, so it keeps increasing. */

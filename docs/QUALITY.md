@@ -140,3 +140,6 @@ Known limits:
   A WebSocket from another website answers 403.
 - Found and fixed here: with `trust proxy = 1` the limits used the address of a Render proxy, so fans shared one limit. The header
   has the form "client, Cloudflare, Render", and what a client writes itself stays left of its real address. Now 3 hops are counted.
+- Time between 600 consecutive balls, from the stored timestamps: median 2500 ms, 99% within 2641 ms, longest 3424 ms (once). The brief asks
+  for a ball every 3 s, so the interval stays at 2.5 s.
+- After the redesign: Lighthouse mobile gives performance 100 on `/` and 99 on `/match/demo`, everything else 100 (one run each).

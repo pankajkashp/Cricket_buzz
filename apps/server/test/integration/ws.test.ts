@@ -108,6 +108,15 @@ describe('replay then live', () => {
     await until(() => client.seqs.length >= 3);
     expect(client.seqs).toEqual([1, 2, 3]);
   });
+
+  it('balls bowled by another process reach our clients once, in order', async () => {
+    const client = new TestClient(`${server.wsUrl}?matchId=demo&since=0`);
+    await until(() => client.has('replay_complete'));
+    for (let i = 0; i < 3; i += 1) await recordDelivery('demo'); // stored, and nobody told this server
+    await Promise.all([server.hub.catchUp('demo'), server.hub.catchUp('demo')]);
+    await until(() => client.seqs.length >= 3);
+    expect(client.seqs).toEqual([1, 2, 3]);
+  });
 });
 
 describe('connection rules', () => {

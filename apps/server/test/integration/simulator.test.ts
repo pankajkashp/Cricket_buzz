@@ -4,7 +4,7 @@ import { createGame, nextDelivery } from '../../src/cricket/engine';
 import { seedFrom } from '../../src/cricket/rng';
 import type { GameState } from '../../src/cricket/types';
 import { prisma } from '../../src/lib/prisma';
-import { recordDelivery } from '../../src/simulator/persist';
+import { recordDelivery, recordIfDue } from '../../src/simulator/persist';
 import { SimulatorLoop } from '../../src/simulator/loop';
 import { resetDb, seedDemo } from '../helpers/db';
 import { teamRefs } from '../helpers/teams';
@@ -80,11 +80,11 @@ describe('loop timing', () => {
   it('with a 50 ms interval, 40 ticks give contiguous increasing seqs and never overlap', async () => {
     let active = 0;
     let maxActive = 0;
-    const counted = async (matchId: string) => {
+    const counted = async (matchId: string, minGapMs: number) => {
       active += 1;
       maxActive = Math.max(maxActive, active);
       try {
-        return await recordDelivery(matchId);
+        return await recordIfDue(matchId, minGapMs);
       } finally {
         active -= 1;
       }
@@ -104,6 +104,42 @@ describe('loop timing', () => {
     expect(seqs.slice(0, 40)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     expect(maxActive).toBe(1);
   }, 20_000);
+
+  it('two loops at once (a deploy) still bowl one ball per interval, and the second one takes over without a pause', async () => {
+    const interval = 300;
+    const old = new SimulatorLoop('demo', interval);
+    const next = new SimulatorLoop('demo', interval);
+    let behind = 0;
+    for (const loop of [old, next]) loop.on('behind', () => (behind += 1));
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    await old.start();
+    await wait(interval * 3.5);
+    await next.start(); // in the middle of an interval
+    await wait(interval * 5);
+    await old.stop();
+    await wait(interval * 4);
+    await next.stop();
+
+    const balls = await prisma.ball.findMany({ orderBy: { seq: 'asc' } });
+    const gaps = balls.slice(1).map((b, i) => b.createdAt.getTime() - balls[i]!.createdAt.getTime());
+    expect(balls.length).toBeGreaterThanOrEqual(11);
+    expect(behind).toBeGreaterThan(0); // they really did meet
+    expect(Math.min(...gaps)).toBeGreaterThan(interval / 2);
+    expect(Math.max(...gaps)).toBeLessThan(interval * 1.5);
+  }, 20_000);
+
+  it('a restart does not wait a whole interval again', async () => {
+    await recordDelivery('demo');
+    await new Promise((r) => setTimeout(r, 600));
+    const loop = new SimulatorLoop('demo', 1000);
+    const ball = new Promise((resolve) => loop.on('ball', resolve));
+    const started = Date.now();
+    await loop.start();
+    await ball;
+    await loop.stop();
+    expect(Date.now() - started).toBeLessThan(700); // 400 ms are left of the interval, not 1000
+  });
 
   it('a paused match does not tick after start()', async () => {
     await prisma.match.update({ where: { id: 'demo' }, data: { status: 'PAUSED' } });

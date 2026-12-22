@@ -2,9 +2,10 @@ import { EventEmitter } from 'node:events';
 import type { BallDTO } from '../cricket/ballDto';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
-import { recordDelivery, startNewGame } from './persist';
+import { lastBallAt, recordDelivery, recordIfDue, startNewGame } from './persist';
 
-type Events = { ball: [BallDTO] };
+/** `ball`: we bowled one. `behind`: another process bowled it, so our own fans have not seen it yet. */
+type Events = { ball: [BallDTO]; behind: [] };
 
 /**
  * Drives one match: one delivery every `intervalMs`.
@@ -13,6 +14,8 @@ type Events = { ball: [BallDTO] };
  * - Every action (tick, step, reset) runs through one queue, so two never overlap.
  * - The loop keeps no game state in memory: each tick loads the snapshot from the DB,
  *   which is why a restart simply carries on.
+ * - The first tick is planned from the last STORED ball, not from the start of the process. So a deploy
+ *   does not stretch the time between two balls, however the old and the new process overlap.
  */
 export class SimulatorLoop extends EventEmitter<Events> {
   private timer: NodeJS.Timeout | null = null;
@@ -24,7 +27,7 @@ export class SimulatorLoop extends EventEmitter<Events> {
     readonly matchId: string,
     private readonly intervalMs: number,
     // Injectable only so tests can wrap the real function (e.g. to count overlap).
-    private readonly record: (matchId: string) => Promise<BallDTO> = recordDelivery,
+    private readonly record: (matchId: string, minGapMs: number) => Promise<BallDTO | null> = recordIfDue,
   ) {
     super();
   }
@@ -37,7 +40,7 @@ export class SimulatorLoop extends EventEmitter<Events> {
       logger.info({ matchId: this.matchId }, 'simulator paused (stored); waiting for resume');
       return;
     }
-    this.run();
+    await this.run();
   }
 
   /** Stops the timer and waits for a tick that is already running. */
@@ -55,12 +58,16 @@ export class SimulatorLoop extends EventEmitter<Events> {
 
   async resume(): Promise<void> {
     await prisma.match.update({ where: { id: this.matchId }, data: { status: 'LIVE' } });
-    this.run();
+    await this.run();
   }
 
   /** Bowls exactly one delivery now (also works while paused). */
   step(): Promise<BallDTO> {
-    return this.exclusive(() => this.bowl());
+    return this.exclusive(async () => {
+      const ball = await recordDelivery(this.matchId);
+      this.emit('ball', ball);
+      return ball;
+    });
   }
 
   /** Ends the current game and starts a new one; seq keeps increasing. */
@@ -68,11 +75,17 @@ export class SimulatorLoop extends EventEmitter<Events> {
     return this.exclusive(() => startNewGame(this.matchId));
   }
 
-  private run() {
+  private async run() {
     if (this.running) return;
     this.running = true;
-    this.nextAt = Date.now() + this.intervalMs;
+    this.nextAt = await this.dueAt();
     this.schedule();
+  }
+
+  /** One interval after the last stored ball; at once if that is already over (or there is no ball yet). */
+  private async dueAt(): Promise<number> {
+    const last = await lastBallAt(this.matchId);
+    return Math.max(Date.now(), (last ?? 0) + this.intervalMs);
   }
 
   private schedule() {
@@ -84,21 +97,22 @@ export class SimulatorLoop extends EventEmitter<Events> {
 
   private async tick() {
     try {
-      await this.exclusive(() => this.bowl());
+      const ball = await this.exclusive(() => this.record(this.matchId, this.intervalMs / 2));
+      if (ball) {
+        this.emit('ball', ball); // only after the commit: subscribers never see a ball that was rolled back
+        this.nextAt += this.intervalMs;
+      } else {
+        this.emit('behind');
+        this.nextAt = await this.dueAt();
+      }
     } catch (err) {
       // A failed tick stored nothing (its transaction rolled back). Log it and try again next tick.
       logger.error({ err, matchId: this.matchId }, 'simulator tick failed');
+      this.nextAt += this.intervalMs;
     }
-    this.nextAt += this.intervalMs;
     // If we fell far behind (e.g. the DB was slow), don't fire a burst of catch-up balls.
     if (this.nextAt < Date.now()) this.nextAt = Date.now() + this.intervalMs;
     this.schedule();
-  }
-
-  private async bowl(): Promise<BallDTO> {
-    const ball = await this.record(this.matchId);
-    this.emit('ball', ball); // only after the commit: subscribers never see a ball that was rolled back
-    return ball;
   }
 
   /** A one-lane queue: each action starts only after the previous one has finished. */

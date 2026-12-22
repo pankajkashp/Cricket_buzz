@@ -134,6 +134,17 @@ export class Hub {
     this.lastBroadcastMs = Math.round((performance.now() - started) * 100) / 100;
   }
 
+  /** Sends the stored balls that nobody published to this instance (another process bowled them). */
+  async catchUp(matchId: string): Promise<void> {
+    const live = [...(this.rooms.get(matchId)?.clients ?? [])].filter((c) => c.mode === 'live');
+    if (live.length === 0) return;
+    const { balls } = await loadBalls(matchId, Math.min(...live.map((c) => c.lastSent)), REPLAY_PAGE);
+    for (const ball of balls) {
+      const data = JSON.stringify(ball);
+      for (const client of live) this.onBall(client, ball.seq, data);
+    }
+  }
+
   private onBall(client: Client, seq: number, data: string): void {
     if (client.mode === 'replaying') {
       client.buffer.push({ seq, data });

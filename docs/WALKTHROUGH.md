@@ -134,3 +134,7 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   second for the shot and its result, then the run-up. It never delays the score. `components/Pitch.tsx`
 - **How are old overs shown in one line?** `lib/overs.ts` groups the loaded balls by innings and over. If the first balls of the oldest over
   are not loaded, that over is left out, because its total would be wrong.
+- **What happens to the ball timing during a deploy?** For a few seconds the old and the new process both run. The new loop plans its first ball
+  from the last *stored* ball, not from its own start. Under the match lock `recordIfDue` checks the age of the last ball, so only one of the two
+  bowls. The other one emits `behind`, and its hub sends the ball to its own fans from the database (`hub.catchUp`). Before this fix a deploy
+  could stretch one gap to 3.4 s. `simulator/loop.ts`, `simulator/persist.ts`
