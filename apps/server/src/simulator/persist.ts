@@ -151,6 +151,7 @@ export async function recordDelivery(matchId: string): Promise<BallDTO> {
         state: state as unknown as Prisma.InputJsonValue,
         ...(d.events.gameEnd ? { status: 'COMPLETED', result: state.result, endedAt: new Date() } : {}),
       },
+      select: { id: true }, // don't send the big snapshot back: the free database has a traffic limit
     });
     await tx.aiJob.create({ data: { kind: 'COMMENTARY', refId: String(ball.id) } });
 
