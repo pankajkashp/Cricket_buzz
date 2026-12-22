@@ -4,7 +4,7 @@ import { prisma } from '../../lib/prisma';
 import { optionalAuth, requireAuth } from '../../middleware/auth';
 import { MatchParams } from '../matches/schemas';
 import { getLeaderboard } from './leaderboard';
-import { PredictionBody } from './schemas';
+import { HistoryQuery, PredictionBody } from './schemas';
 import { createPrediction, getWindow, myPredictions } from './service';
 
 /** Mounted under /api/matches. */
@@ -18,7 +18,8 @@ predictionsRouter.post('/:id/predictions', requireAuth, async (req, res) => {
 
 predictionsRouter.get('/:id/predictions/me', requireAuth, async (req, res) => {
   const { id } = MatchParams.parse(req.params);
-  res.json({ predictions: await myPredictions(req.user!.id, id) });
+  const { scope } = HistoryQuery.parse(req.query);
+  res.json({ predictions: await myPredictions(req.user!.id, id, scope) });
 });
 
 predictionsRouter.get('/:id/predictions/window', async (req, res) => {

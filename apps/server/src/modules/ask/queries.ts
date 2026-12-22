@@ -66,7 +66,9 @@ function best<T>(rows: T[], value: (row: T) => number): T[] {
   const top = Math.max(...rows.map(value));
   return rows.filter((row) => value(row) === top);
 }
-const names = (rows: { name: string }[]) => rows.map((r) => r.name).join(' and ');
+/** "A", "A and B", "A, B and C" */
+const list = new Intl.ListFormat('en-GB');
+const names = (rows: { name: string }[]) => list.format(rows.map((r) => r.name));
 
 /** "Who has the most X", for batters. */
 function mostHit(c: Context, q: Question, what: 'fours' | 'sixes', runs: 4 | 6): Result {
@@ -141,7 +143,11 @@ const QUERIES: Partial<Record<Intent, Query>> = {
     if (most.length === 0) return exactly('No bowler has taken a wicket yet.');
     const { wickets, runs } = most[0]!;
     const proof = seqs(c.balls.filter((b) => b.isWicket && b.wicketType !== 'RUN_OUT' && most.some((m) => m.id === b.bowlerId)));
-    if (most.length > 1) return exactly(`${names(most)} lead with ${plural(wickets, 'wicket')} each.`, { bowlers: names(most), wickets }, proof);
+    if (most.length > 1) {
+      const figures = best(most, (b) => -b.runs); // same wickets: fewer runs is better
+      const bestLine = figures.length === 1 ? ` The best figures are ${figures[0]!.name}'s, ${wickets} for ${figures[0]!.runs}.` : '';
+      return exactly(`${names(most)} lead with ${plural(wickets, 'wicket')} each.${bestLine}`, { bowlers: names(most), wickets }, proof);
+    }
     return say(`${names(most)} has the most wickets: ${wickets} for ${plural(runs, 'run')}.`, { bowler: names(most), wickets, runs }, proof);
   },
   CURRENT_SCORE: (c) => {

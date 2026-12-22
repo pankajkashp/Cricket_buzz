@@ -4,7 +4,7 @@ import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import type { SimulatorLoop } from '../../simulator/loop';
 import { BallsQuery, MatchParams, SimulateBody } from './schemas';
-import { getBallsSince, getCommentarySince, getMatch, getMatchState, listMatches } from './service';
+import { getBallsSince, getCommentarySince, getMatch, getMatchState, getOvers, listMatches } from './service';
 
 export function matchesRouter(simulator: SimulatorLoop) {
   const router = Router();
@@ -27,6 +27,11 @@ export function matchesRouter(simulator: SimulatorLoop) {
     const { id } = MatchParams.parse(req.params);
     const { since, limit } = BallsQuery.parse(req.query);
     res.json(await getBallsSince(id, since, limit));
+  });
+
+  router.get('/:id/overs', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    res.json({ overs: await getOvers(id) });
   });
 
   // Stored commentary lines, for a client that loads the page in the middle of a match.

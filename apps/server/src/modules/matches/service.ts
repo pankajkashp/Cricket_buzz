@@ -24,22 +24,40 @@ function scoreLine(state: GameState | null) {
   return { innings: inn.number, battingTeamId: inn.battingTeamId, runs: inn.runs, wickets: inn.wickets, overs: oversText(inn.legalBalls), target: inn.target };
 }
 
+/** The deliveries of the over on display, for the chip strip. */
+async function loadThisOver(gameId: string, state: GameState) {
+  const shown = displayOver(state);
+  if (!shown) return null;
+  const balls = await prisma.ball.findMany({
+    where: { gameId, innings: shown.innings, over: shown.over },
+    orderBy: { seq: 'asc' },
+    select: { seq: true, batRuns: true, extraType: true, extraRuns: true, isWicket: true, totalRuns: true },
+  });
+  return {
+    ...shown,
+    runs: balls.reduce((sum, b) => sum + b.totalRuns, 0),
+    balls: balls.map((b) => ({ seq: b.seq, label: ballLabel(b), isWicket: b.isWicket, extraType: b.extraType, totalRuns: b.totalRuns })),
+  };
+}
+
 export async function listMatches() {
   const matches = await prisma.match.findMany({
     orderBy: { id: 'asc' },
     include: { currentGame: { include: { teamA: { select: teamSelect }, teamB: { select: teamSelect } } } },
   });
-  return matches.map((m) => {
+  return Promise.all(matches.map(async (m) => {
     const game = m.currentGame;
+    const state = game ? (game.state as unknown as GameState) : null;
     return {
       id: m.id,
       title: m.title,
       status: m.status,
       lastSeq: m.lastSeq,
       teams: game ? [game.teamA, game.teamB] : [],
-      score: scoreLine(game ? (game.state as unknown as GameState) : null),
+      score: scoreLine(state),
+      thisOver: game && state ? await loadThisOver(game.id, state) : null,
     };
-  });
+  }));
 }
 
 export async function getMatch(id: string) {
@@ -68,15 +86,6 @@ export async function getMatchState(id: string) {
   if (!game) return { matchId: m.id, status: m.status, lastSeq: m.lastSeq, game: null };
 
   const state = game.state as unknown as GameState;
-  const shown = displayOver(state);
-  const overBalls = shown
-    ? await prisma.ball.findMany({
-        where: { gameId: game.id, innings: shown.innings, over: shown.over },
-        orderBy: { seq: 'asc' },
-        select: { seq: true, batRuns: true, extraType: true, extraRuns: true, isWicket: true, totalRuns: true },
-      })
-    : [];
-
   return {
     matchId: m.id,
     status: m.status,
@@ -86,11 +95,7 @@ export async function getMatchState(id: string) {
       number: game.number,
       teams: [game.teamA, game.teamB],
       ...scorecardView(state),
-      thisOver: shown && {
-        ...shown,
-        runs: overBalls.reduce((sum, b) => sum + b.totalRuns, 0),
-        balls: overBalls.map((b) => ({ seq: b.seq, label: ballLabel(b), isWicket: b.isWicket, extraType: b.extraType, totalRuns: b.totalRuns })),
-      },
+      thisOver: await loadThisOver(game.id, state),
     },
   };
 }
@@ -110,4 +115,17 @@ export async function getCommentarySince(id: string, since: number, limit: numbe
     take: limit,
     select: { seq: true, text: true, source: true },
   });
+}
+
+export type OverTotal = { innings: number; over: number; runs: number; wickets: number; boundary: boolean };
+
+/** Runs, wickets and "had a four or six" for every over of the current game: the data of the charts. */
+export async function getOvers(id: string): Promise<OverTotal[]> {
+  const { currentGameId } = await getMatchOr404(id);
+  if (!currentGameId) return [];
+  return prisma.$queryRaw<OverTotal[]>`
+    SELECT innings, "over", SUM("totalRuns")::int AS runs, (COUNT(*) FILTER (WHERE "isWicket"))::int AS wickets,
+           BOOL_OR("batRuns" IN (4, 6)) AS boundary
+    FROM "Ball" WHERE "gameId" = ${currentGameId}
+    GROUP BY innings, "over" ORDER BY innings, "over"`;
 }

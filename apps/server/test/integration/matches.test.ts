@@ -34,6 +34,7 @@ describe('GET /api/matches', () => {
     expect(res.body.matches[0]).toMatchObject({ id: 'demo', status: 'LIVE', lastSeq: 3 });
     expect(res.body.matches[0].teams).toHaveLength(2);
     expect(res.body.matches[0].score).toMatchObject({ innings: 1 });
+    expect(res.body.matches[0].thisOver.balls).toHaveLength(3);
   });
 
   it('GET /:id returns 404 for an unknown match', async () => {
@@ -96,6 +97,20 @@ describe('GET /api/matches/:id/state', () => {
     expect(game.thisOver.balls.length).toBeGreaterThan(0);
     expect(game.predictionWindow).toMatchObject({ innings: 1 });
   });
+});
+
+it('GET /:id/overs adds up to the score of each innings', async () => {
+  await stepN(150);
+  const { overs } = (await request(app).get('/api/matches/demo/overs')).body;
+  const { game } = (await request(app).get('/api/matches/demo/state')).body;
+  const total = (innings: number, key: 'runs' | 'wickets') =>
+    overs.filter((o: { innings: number }) => o.innings === innings).reduce((sum: number, o: Record<string, number>) => sum + o[key]!, 0);
+  for (const inn of game.innings) {
+    expect(total(inn.number, 'runs')).toBe(inn.runs);
+    expect(total(inn.number, 'wickets')).toBe(inn.wickets);
+  }
+  expect(overs[0]).toMatchObject({ innings: 1, over: 0, boundary: expect.any(Boolean) });
+  expect((await request(app).get('/api/matches/none/overs')).status).toBe(404);
 });
 
 describe('POST /api/matches/:id/simulate', () => {

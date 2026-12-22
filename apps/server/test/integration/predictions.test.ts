@@ -167,6 +167,12 @@ describe('scoring', () => {
     await startNewGame('demo'); // the game ends early
     await settlePredictions('demo');
     expect(await prisma.prediction.findFirstOrThrow()).toMatchObject({ status: 'VOID', points: 0, actualRuns: null });
+
+    // The old game is only in the full history.
+    const history = async (query: string) =>
+      (await request(app).get(`/api/matches/demo/predictions/me${query}`).set('Authorization', `Bearer ${asha.token}`)).body.predictions;
+    expect(await history('')).toEqual([]);
+    expect(await history('?scope=all')).toMatchObject([{ gameNumber: 1, over: 1, status: 'VOID' }]);
   });
 
   it('a whole game with a prediction for every over leaves nothing PENDING', async () => {

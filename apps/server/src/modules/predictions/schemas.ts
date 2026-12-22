@@ -8,4 +8,7 @@ export const PredictionBody = z.object({
   bucket: z.enum(BUCKETS),
 });
 
+/** game = the current game (default), all = every stored game of the match. */
+export const HistoryQuery = z.object({ scope: z.enum(['game', 'all']).default('game') });
+
 export type PredictionInput = z.infer<typeof PredictionBody>;

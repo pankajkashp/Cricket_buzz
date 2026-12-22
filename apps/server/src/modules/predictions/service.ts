@@ -61,15 +61,19 @@ async function currentGame(matchId: string) {
   return match.currentGame;
 }
 
-/** The caller's predictions in the current game, newest first. */
-export async function myPredictions(userId: string, matchId: string) {
+const MAX_HISTORY = 200;
+
+/** The caller's predictions, newest first. */
+export async function myPredictions(userId: string, matchId: string, scope: 'game' | 'all') {
   const game = await currentGame(matchId);
   if (!game) return [];
   const rows = await prisma.prediction.findMany({
-    where: { userId, gameId: game.id },
-    orderBy: [{ innings: 'desc' }, { over: 'desc' }],
+    where: { userId, matchId, ...(scope === 'game' && { gameId: game.id }) },
+    orderBy: [{ game: { number: 'desc' } }, { innings: 'desc' }, { over: 'desc' }],
+    take: MAX_HISTORY,
+    include: { game: { select: { number: true } } },
   });
-  return rows.map(toPredictionDTO);
+  return rows.map((p) => ({ ...toPredictionDTO(p), gameNumber: p.game.number }));
 }
 
 /** The next over to predict; it locks when its first delivery ("over.1") is bowled. */

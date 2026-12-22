@@ -91,6 +91,9 @@ function claims(ball: BallDTO): [RegExp, boolean][] {
   ];
 }
 
+/** "bowls a no run", "hits a 2 runs": true, but not English. ("a no-ball" is fine.) */
+const BAD_ARTICLE = /\ban? (no\b(?![- ]?ball)|nothing\b|\d+ (runs|byes|wides|leg byes)\b)/i;
+
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/\p{L}+(?:-\p{L}+)*/gu) ?? [];
 
 /** Why an AI line cannot be used, or null when everything it says is backed by the facts of the ball. */
@@ -104,6 +107,7 @@ export function problemWith(text: string, ball: BallDTO): string | null {
   const newWord = words.find((w) => !known.has(w) && !VOCABULARY.has(w));
   if (newWord) return `says "${newWord}", which is not in the facts`;
   if (/[^\p{L}\p{N}\s.,!'’:;/–—-]/u.test(text)) return 'unexpected characters';
+  if (BAD_ARTICLE.test(text)) return 'broken grammar';
   if (words.length < 3 || words.length > MAX_WORDS) return 'wrong length';
   if (!words.some((w) => batter.has(w) || bowler.has(w))) return 'names nobody';
   if (!onlyKnownNumbers(text, facts)) return 'number that is not in the facts';
@@ -125,6 +129,7 @@ Say who did what and clearly what the result was. Use the given names and number
 You do not know the shot, the kind of delivery, where the ball went, the fielders, the ground or any statistics.
 So use ONLY the words in the facts and these words; a sentence with any other word is thrown away:
 ${[...VOCABULARY].join(' ')}
+"no run" means that no run was scored: write "no run for Rao" or "Desai keeps it quiet", never "a no run".
 Use an exclamation mark only for a FOUR, a SIX or a wicket.
 Answer with JSON: {"lines":[{"id":<id of the ball>,"text":"<sentence>"}]}, one entry for every ball.`;
 

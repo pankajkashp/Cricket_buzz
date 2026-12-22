@@ -47,6 +47,7 @@ describe('problemWith', () => {
     ['four, capital word', four, "FOUR! Neel Desai hammers Rao's delivery."],
     ['number as a word', ball({ batRuns: 2, totalRuns: 2 }), 'Desai takes two runs off Rao.'],
     ['dot', dot, 'Rao keeps Desai quiet, no run.'],
+    ['"a no-ball" is correct English', ball({ extraType: 'NO_BALL', extraRuns: 1, isLegal: false, totalRuns: 1 }), 'Rao bowls a no-ball to Desai.'],
     ['wicket', caught, 'Desai falls to Rao, caught!'],
   ])('accepts a true line: %s', (_name, b, text) => {
     expect(problemWith(text, b)).toBeNull();
@@ -64,6 +65,7 @@ describe('problemWith', () => {
     ['seen with the real AI: how he played it', dot, 'Desai plays and misses, no run off Rao.'],
     ['seen with the real AI: a false claim', dot, 'Desai stays off the mark with no run from Rao.'],
     ['seen with the real AI: an opinion on his innings', four, 'FOUR! Desai extends his powerful cameo off Rao.'],
+    ['seen with the real AI: bad grammar', dot, 'Rao bowls a no run to Desai.'],
     ['swapped', four, 'Rao hits a FOUR off Desai!'],
     ['wrong kind of wicket', caught, 'Desai is bowled by Rao!'],
     ['six on a four', four, 'Desai hits Rao for a six.'],
