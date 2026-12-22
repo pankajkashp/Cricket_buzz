@@ -107,6 +107,17 @@ Known limits:
 - More than about 10 different questions a minute, or 100 a day, go to Gemini if a key is set, else to keyword matching.
 - The checks prove names, numbers and the outcome. They cannot judge tone: "smashing 67 runs" is wording, not a statistic.
 
+## Web app (Phase 07)
+23 Dec 2026, production build, Google Chrome.
+
+- Size sent to the browser: 103 kB JavaScript and 5 kB CSS (gzip).
+- The browser's scoreboard was compared with the server's after every ball of 20 simulated games: equal. Balls after which the page
+  loads `/state` anyway were compared on score, rates and partnership only.
+- By hand in a 390 px window: signup, form errors with focus on the first wrong field, reload keeps the login, offline for 9 s and back
+  ("Caught up 4 balls"), theme choice survives a reload, keyboard reaches every control.
+- Screenshots of 5 pages at 390 x 844 and 1440 x 900 in day and night (`npm run shots -w apps/web`): nothing wider than the screen,
+  no console errors.
+
 ## Live site
 23 Dec 2026, https://krikbuzz-live-wdc8.onrender.com (Render free, Singapore), measured from India.
 

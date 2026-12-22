@@ -101,3 +101,20 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
 - **What if the AI is down?** Commentary uses the template. Ask recognises common questions by keywords and answers from the
   same queries. The numbers are always right; only the wording is plainer. `modules/ask/classify.ts`
 - **Which question is refused?** Everything outside the list: weather, predictions, real players, other matches.
+
+## Web app
+- **How does the browser never miss or repeat a ball?** One rule: apply a ball only if its `seq` is `lastSeq + 1`. Smaller means
+  we have it. Larger means a gap, so we load it from `/balls?since=` while newer balls wait. `lib/matchSocket.ts`
+- **What happens when the phone loses its signal?** The bar says offline and shows the time of the last score. When the network
+  is back we reconnect with `since=lastSeq`, the server replays the rest, and the page says how many balls it caught up.
+- **Why wait longer after every failed try, and add randomness?** If the server restarts, all fans lose the line in the same
+  second. Without it they would all come back together, again and again. `retryDelay`
+- **Why calculate the score in the browser when the server knows it?** The board moves at once with the ball, without a request
+  per fan per ball. After an over, a wicket, an extra or a new innings we load `/state`, which is the truth. A test plays 20 games and
+  compares both after every ball. `store/applyBall.ts`, `test/applyBall.test.ts`
+- **Where is the login kept?** The token is in localStorage because the API contract asks for a Bearer token. The risk is a script
+  injected into the page, so the CSP allows only our own script files. `lib/auth.ts`
+- **Why does the server also send the web app?** One address: no CORS, one free service. Hashed files are cached for a year,
+  `index.html` is always checked again. `apps/server/src/web.ts`
+- **Why one store and also TanStack Query?** The match is pushed to us and lives in a Zustand store. Things we ask for, like the
+  match list, use TanStack Query, which handles loading, errors and retries.
