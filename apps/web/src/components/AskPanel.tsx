@@ -1,7 +1,9 @@
+import { Mic, Volume2, VolumeX } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { create } from 'zustand';
 import { api, ApiError } from '../lib/api';
 import type { Answer } from '../lib/types';
+import { canListen, canSpeak, readAloud, setReadAloud, useReadAloud, useVoice, type VoiceLang } from '../lib/voice';
 import { retryAfter } from './ChatPanel';
 
 const EXAMPLES = [
@@ -36,6 +38,7 @@ async function askQuestion(matchId: string, question: string): Promise<void> {
     (answer) => ({ answer }),
     (err: unknown) => ({ error: errorText(err) }),
   );
+  if ('answer' in result) readAloud(result.answer.answer);
   useAsked.setState((s) => (s.matchId === matchId ? { list: s.list.map((a) => (a.id === id ? { ...a, ...result } : a)) } : s));
 }
 
@@ -74,6 +77,8 @@ function AnswerCard({ item, onRetry }: { item: Asked; onRetry: () => void }) {
 
 export function AskPanel({ matchId }: { matchId: string }) {
   const [text, setText] = useState('');
+  const [lang, setLang] = useState<VoiceLang>('en-IN');
+  const aloud = useReadAloud((s) => s.on);
   const asked = useAsked();
   const list = asked.matchId === matchId ? asked.list : [];
   const answers = useRef<HTMLDivElement>(null);
@@ -88,6 +93,10 @@ export function AskPanel({ matchId }: { matchId: string }) {
     submit(text);
     setText('');
   }
+  const voice = useVoice(lang, setText, (spoken) => {
+    submit(spoken);
+    setText('');
+  });
 
   return (
     <section aria-labelledby="ask-title" className="side-panel">
@@ -102,16 +111,43 @@ export function AskPanel({ matchId }: { matchId: string }) {
           <input
             id="ask-text"
             className="field min-w-0"
-            placeholder="Who is the top scorer?"
+            placeholder={voice.listening ? 'Listening' : 'Who is the top scorer?'}
             autoComplete="off"
             enterKeyHint="search"
             maxLength={300}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
+          {canListen && (
+            <button
+              type="button"
+              aria-label={voice.listening ? 'Stop listening' : 'Ask by voice'}
+              aria-pressed={voice.listening}
+              onClick={voice.listening ? voice.stop : voice.start}
+              className={`button button-quiet flex-none px-3 ${voice.listening ? 'text-live' : ''}`}
+            >
+              <Mic size={20} aria-hidden className={voice.listening ? 'breathe' : ''} />
+            </button>
+          )}
           <button type="submit" className="button px-4" disabled={!text.trim()}>
             Ask
           </button>
+        </div>
+        <p role="status" className={`text-sm ${voice.error ? 'border-l-2 border-wkt pl-3' : 'text-muted'} empty:hidden`}>
+          {voice.listening ? 'Listening. Ask your question.' : voice.error}
+        </p>
+        <div className="flex flex-wrap gap-x-4 text-sm font-semibold">
+          {canListen && (
+            <button type="button" onClick={() => setLang(lang === 'en-IN' ? 'hi-IN' : 'en-IN')} className="min-h-11 text-muted">
+              Speak in: <span className="text-text">{lang === 'en-IN' ? 'English' : 'Hindi'}</span>
+            </button>
+          )}
+          {canSpeak && (
+            <button type="button" aria-pressed={aloud} onClick={() => setReadAloud(!aloud)} className="flex min-h-11 items-center gap-1.5 text-muted">
+              {aloud ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+              Read answers aloud: <span className="text-text">{aloud ? 'on' : 'off'}</span>
+            </button>
+          )}
         </div>
       </form>
       {/* Above the answers, so they stay in the same place however many answers there are. */}
