@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+[![CI](https://github.com/pankajkashp/Cricket_buzz/actions/workflows/ci.yml/badge.svg)](https://github.com/pankajkashp/Cricket_buzz/actions/workflows/ci.yml)
+
 A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
 without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
