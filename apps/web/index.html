@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Krikbuzz Live</title>
+    <meta name="description" content="Follow a live cricket match ball by ball, predict the next over, chat with other fans and ask the match anything." />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0D0B" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F3EE" />
+    <meta property="og:title" content="Krikbuzz Live" />
+    <meta property="og:description" content="Every ball, live. Predict the next over and climb the board." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og.png" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Runs before the first paint, so the saved theme never flashes. A file, not inline: our CSP forbids inline scripts. -->
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

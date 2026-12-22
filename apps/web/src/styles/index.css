@@ -1,0 +1,282 @@
+@import 'tailwindcss';
+
+/* ---------- Colours: 2 neutrals + 5 signals, each with one job (docs/DESIGN.md section 3) ---------- */
+:root {
+  --bg: #0f0d0b;
+  --surface: #1a1714;
+  --raise: #24201c;
+  --line: #2e2924;
+  --text: #f5f1ea;
+  --muted: #a39a8c;
+  --live: #c6f432; /* live, connected, your pick, primary button */
+  --four: #ffb000;
+  --six: #ff2d87;
+  --wkt: #ff4433; /* wicket and errors */
+  --extra: #ff8a3d; /* wide, no-ball */
+  --on-fill: #0f0d0b;
+  color-scheme: dark;
+}
+/* The day values are needed twice: chosen by hand, or by the device while the choice is Auto. */
+:root[data-theme='day'] {
+  --bg: #f6f3ee;
+  --surface: #ffffff;
+  --raise: #efeae2;
+  --line: #e2dbd0;
+  --text: #14110e;
+  --muted: #5e564b;
+  --live: #3b7a00;
+  --four: #9a5a00;
+  --six: #c8115f;
+  --wkt: #c42a1c;
+  --extra: #a84a00;
+  --on-fill: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme='auto'] {
+    --bg: #f6f3ee;
+    --surface: #ffffff;
+    --raise: #efeae2;
+    --line: #e2dbd0;
+    --text: #14110e;
+    --muted: #5e564b;
+    --live: #3b7a00;
+    --four: #9a5a00;
+    --six: #c8115f;
+    --wkt: #c42a1c;
+    --extra: #a84a00;
+    --on-fill: #ffffff;
+    color-scheme: light;
+  }
+}
+
+/* Tailwind classes such as bg-surface and text-muted point at the variables above. Its own palette is removed. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-live: var(--live);
+  --color-four: var(--four);
+  --color-six: var(--six);
+  --color-wkt: var(--wkt);
+  --color-extra: var(--extra);
+  --color-on-fill: var(--on-fill);
+  --color-white: #ffffff; /* only on team colours */
+  --font-sans: 'Archivo', system-ui, sans-serif;
+  --font-display: 'Saira Condensed', 'Arial Narrow', sans-serif;
+  --radius-card: 10px;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/1.5 var(--font-sans);
+  }
+  @media (width >= 64rem) {
+    body {
+      font-size: 16px;
+    }
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--live);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Type */
+  .score {
+    font: italic 800 60px/1 var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .heading {
+    font: italic 800 26px/1.1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .figure {
+    font: 800 22px/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    font: 700 13px/1.2 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* The one slanted cut of the brand: team flag, LIVE, WICKET and SIX tags, active tab */
+  .slant {
+    clip-path: polygon(var(--cut, 6px) 0, 100% 0, calc(100% - var(--cut, 6px)) 100%, 0 100%);
+  }
+  .slant-end {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  .tag {
+    display: inline-block;
+    font: italic 800 13px/1 var(--font-display);
+    letter-spacing: 0.06em;
+    padding: 4px 8px;
+    color: var(--on-fill);
+  }
+
+  /* Ball chips: the signature element */
+  .chip {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    font: 800 18px/1 var(--font-display);
+  }
+  .chip-small {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .chip-dot::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .chip-four {
+    background: var(--four);
+    border-color: var(--four);
+    color: var(--on-fill);
+  }
+  .chip-six {
+    background: var(--six);
+    border-color: var(--six);
+    color: var(--on-fill);
+  }
+  .chip-six:not(.chip-small) {
+    box-shadow:
+      0 0 0 3px var(--raise),
+      0 0 0 5px var(--six);
+  }
+  .chip-wicket {
+    background: var(--wkt);
+    border-color: var(--wkt);
+    color: var(--on-fill);
+  }
+  .chip-extra {
+    border: 1.5px dashed var(--extra);
+    color: var(--extra);
+    font-size: 14px;
+  }
+  .chip-extra sup {
+    font-size: 9px;
+    margin-left: 1px;
+  }
+  .chip-next {
+    border-style: dashed;
+    border-color: var(--muted);
+    background: transparent;
+    opacity: 0.6;
+  }
+
+  /* Controls */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: var(--radius-card);
+    background: var(--live);
+    color: var(--on-fill);
+    font: 600 16px/1 var(--font-sans);
+  }
+  .button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .button-quiet {
+    background: transparent;
+    color: var(--text);
+    border: 1.5px solid var(--line);
+  }
+  .field {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    font-size: 16px; /* below 16px iOS zooms into the field */
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--wkt);
+  }
+
+  /* ---------- Motion: once, short, and only when something really changed ---------- */
+  .roll {
+    display: inline-block;
+    animation: roll 220ms ease-out;
+  }
+  .drop-in {
+    animation: drop-in 180ms ease-out;
+  }
+  .pop-in {
+    animation: pop-in 160ms ease-out;
+  }
+  .appear {
+    animation: appear 180ms ease-out;
+  }
+  .breathe {
+    animation: breathe 2s ease-in-out infinite;
+  }
+  .skeleton {
+    background: var(--raise);
+    border-radius: 6px;
+  }
+}
+
+@keyframes roll {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@keyframes drop-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
