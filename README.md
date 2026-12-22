@@ -5,7 +5,11 @@
 A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
 without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
-**Status:** the backend for login, live feed, realtime, predictions, fan chat, AI commentary and "Ask the match" is done and [live](https://krikbuzz-live-wdc8.onrender.com). The web app has every screen: live feed, scorecard with charts, predictions, chat, Ask, profile and admin.
+**Live: https://krikbuzz-live-wdc8.onrender.com** The demo match never stops: one ball every 2.5 seconds.
+
+| Laptop | Phone |
+|---|---|
+| ![The live match on a laptop](docs/images/laptop.png) | ![The live match on a phone](docs/images/phone.png) |
 
 ## Requirements → code → tests
 Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
@@ -19,6 +23,11 @@ Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 | M5 | Fan chat, rate limit, moderation | done | `modules/chat/`, `lib/slidingWindow.ts`, `ai/` | `unit/chat.filter`, `unit/slidingWindow`, `unit/ai`, `integration/chat`, `live/moderation-eval.ts` |
 | M6 | AI commentary, "Ask the match" | done | `ai/commentary.ts`, `ai/worker.ts`, `modules/ask/` | `unit/commentary`, `unit/ask`, `integration/commentary`, `integration/ask`, `live/ask-smoke.ts` |
 | M7 | Mobile web app | done | [apps/web](apps/web/src), [design](docs/DESIGN.md) | [browser tests](apps/web/e2e/fan.spec.ts), [socket](apps/web/test/matchSocket.test.ts), [scoreboard](apps/web/test/applyBall.test.ts), [serving](apps/server/test/unit/web.test.ts) |
+| G1 | Two servers, one match | done, shown locally (the free host runs one) | `realtime/bus.ts`, `simulator/persist.ts` | `integration/multi-instance`, `load/scale.ts` |
+| G2 | Innings summary with 3 highlights | done | `modules/summary/` | `unit/summary`, `integration/summary` |
+| Bonus | Installable, last score offline | done | [sw.js](apps/web/src/sw.js) | [offline](apps/web/e2e/offline.spec.ts) |
+| Bonus | Wicket alerts | done, received in desktop Chrome, not tried on a phone | `modules/push/` | `integration/push` |
+| Bonus | Voice questions, English and Hindi | done | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
 
 Measured results, including the 50-client load test: [docs/QUALITY.md](docs/QUALITY.md).
 
@@ -33,25 +42,9 @@ event bus ──▶ WebSocket hub ──▶ every fan    (Redis links several in
 ```
 The ball is always sent first. Everything slower runs behind it and cannot delay the feed.
 
-## API
-| Method and path | Who | |
-|---|---|---|
-| `GET /api/health` | all | `{ "status": "ok" }` |
-| `POST /api/auth/signup`, `/login` | all | `{ token, user }` |
-| `GET /api/matches` | all | list with live score |
-| `GET /api/matches/:id/state` | all | full scorecard |
-| `GET /api/matches/:id/balls?since=<seq>` | all | every ball after `seq`, ascending. Optional `limit` for pages |
-| `WS /ws?matchId=<id>&since=<seq>` | all | missed balls, then live ones |
-| `POST /api/matches/:id/predictions` | fan | `{ innings, over, bucket }`, `over` counts from 0 |
-| `GET /api/matches/:id/leaderboard` | all | top 10, plus `me` when logged in |
-| `POST /api/matches/:id/chat` | fan | `{ text }`; abuse gets 422, the 6th message in 10 s gets 429 |
-| `GET /api/matches/:id/chat?before=<id>` | all | chat history, newest first |
-| `GET /api/matches/:id/commentary?since=<seq>` | all | stored commentary lines, ascending |
-| `POST /api/matches/:id/ask` | all | `{ question }`; returns `{ answer, intent, facts, evidence }` |
-| `GET /api/matches/:id/summaries` | all | innings summaries with 3 highlights and their balls |
-| `GET /api/push/public-key` | all | key for wicket notifications |
-| `POST`, `DELETE /api/push/subscribe` | fan | switch the alerts of this browser on or off |
-| `POST /api/matches/:id/simulate` | admin | `step`, `pause`, `resume`, `reset` |
+## Stack
+Node, TypeScript, Express 5, `ws`, Prisma with Postgres, Redis (optional), Zod. React 19, Vite, Tailwind, Zustand, TanStack Query. Groq with Gemini as
+second choice. Vitest, Playwright. Everything runs on free plans: Render and Supabase, both in Singapore.
 
 ## Run it locally
 Node 22+, Postgres 16, Redis 7 (optional).
@@ -67,5 +60,12 @@ npm run dev                 # http://localhost:4000/api/matches
 
 `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` run the checks. The tests need a second database, `krikbuzz_test`.
 
-## More
-[Deployment](docs/DEPLOYMENT.md) · [Quality evidence](docs/QUALITY.md) · [Walkthrough notes](docs/WALKTHROUGH.md) · [Plan and decisions](docs/PLAN.md)
+## Known limits
+- One free server: a restart closes all sockets; the browsers reconnect and replay. 4900 fans on one server were measured on a laptop, not on the free host.
+- The free AI quota is 100 requests a day per model. After that commentary and answers come from templates: right, but plainer.
+- An email address is not verified.
+- Speech recognition and push depend on the browser. On an iPhone push needs the installed app.
+
+## Documentation
+[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
+[Measured quality](docs/QUALITY.md) · [Security review](docs/SECURITY_REVIEW.md) · [Deployment](docs/DEPLOYMENT.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Design](docs/DESIGN.md)

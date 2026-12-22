@@ -2,7 +2,7 @@ import { BALLS_PER_OVER, OVERS_PER_INNINGS, currentInnings } from './engine';
 import type { GameState } from './types';
 
 /**
- * The next over a fan can predict (PLAN.md §16.3), or null when nothing is open.
+ * The next over a fan can predict (docs/DECISIONS.md, 3), or null when nothing is open.
  * - The current over is open only while its first delivery has not been bowled.
  *   Innings 1 over 0 is never open: a new game's first ball follows straight away.
  * - Otherwise the next over in this innings is open.
@@ -21,7 +21,7 @@ export function predictionWindow(state: GameState): { innings: 1 | 2; over: numb
 export type NotPredictable = 'GAME_NOT_LIVE' | 'PREDICTION_LOCKED' | 'INVALID_OVER';
 
 /**
- * Can this over be predicted right now? Returns null when yes, otherwise the reason (PLAN.md §16.3).
+ * Can this over be predicted right now? Returns null when yes, otherwise the reason (docs/DECISIONS.md, 3).
  * Open: overs of the current innings that have not started, up to one after the current over,
  * and innings 2 over 0 during innings 1. "Started" = its first delivery is stored, even a wide.
  */
