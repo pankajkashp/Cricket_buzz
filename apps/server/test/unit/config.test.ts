@@ -10,7 +10,7 @@ describe('loadConfig', () => {
   it('applies defaults and splits CORS origins', () => {
     const cfg = loadConfig({ ...valid, CORS_ORIGINS: 'http://a.test, http://b.test ,' });
     expect(cfg.PORT).toBe(4000);
-    expect(cfg.NODE_ENV).toBe('development');
+    expect(cfg.NODE_ENV).toBe('production');
     expect(cfg.CORS_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
     expect(cfg.REDIS_URL).toBeUndefined();
   });

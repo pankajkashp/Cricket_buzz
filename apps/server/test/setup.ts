@@ -8,3 +8,4 @@ process.env.CORS_ORIGINS = 'http://localhost:5173';
 process.env.LOG_LEVEL = 'silent';
 process.env.AUTH_RATE_LIMIT_MAX = '10000';
 process.env.SIMULATOR_ENABLED = 'false';
+process.env.API_RATE_LIMIT_PER_MINUTE = '100000';

@@ -53,7 +53,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     error: {
       code: 'INTERNAL_ERROR',
       message: 'Something went wrong',
-      ...(config.NODE_ENV === 'production' ? {} : { details: String(err?.stack ?? err) }),
+      ...(config.NODE_ENV !== 'development' ? {} : { details: String(err?.stack ?? err) }),
     },
   };
   res.status(500).json(body);

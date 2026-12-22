@@ -7,7 +7,7 @@ const password = z.string().min(8, 'Password must be at least 8 characters').max
 export const SignupBody = z.object({
   email,
   password,
-  name: z.string().trim().min(1, 'Name is required').max(60),
+  name: z.string().trim().min(1, 'Name is required').max(60).regex(/^\P{Cc}+$/u, 'Name has invalid characters'),
 });
 
 export const LoginBody = z.object({

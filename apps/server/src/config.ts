@@ -6,7 +6,8 @@ import { z } from 'zod';
  * If something is missing or invalid the process refuses to start, with a clear message.
  */
 const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Safe default: if a host forgets NODE_ENV we behave like production (no error details for clients).
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.string().url('DATABASE_URL must be a postgres connection URL'),
   // Optional: without Redis the app runs as a single instance with an in-process bus.
@@ -26,9 +27,13 @@ const EnvSchema = z.object({
   // Per-IP limit on /api/auth/signup and /api/auth/login.
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  // Generous per-IP limit on the whole REST API, against scraping and simple floods.
+  API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(1500),
   // The demo match simulator: on by default, off in tests (tests drive it by hand).
   SIMULATOR_ENABLED: z.stringbool().default(true),
   SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(50).max(60_000).default(2500),
+  // Balls of games that finished longer ago than this are deleted (see simulator/cleanup.ts).
+  BALL_RETENTION_HOURS: z.coerce.number().int().min(1).default(48),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
