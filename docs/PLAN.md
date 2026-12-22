@@ -380,3 +380,7 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 12. **Teams/players** → fictional names (no real players), 4 teams rotating so demo games feel varied.
 13. **Leaderboard ties** → more exact hits first, then whoever reached the score earlier. Only scored predictions count; VOID ones do not.
 14. **Old balls** → balls of games that finished more than `BALL_RETENTION_HOURS` (48) ago are deleted, with their commentary and AI jobs, so the free 500 MB database never fills up. Users, predictions, chat, final scores and `lastSeq` are never touched. So `?since=0` starts at the oldest kept ball, not always at seq 1: clients must accept a gap at the start of a replay.
+15. **AI commentary with a free quota** → our Groq account allows 100 requests a day per model, and we bowl about 34,560 balls a day.
+    So one request covers the balls of 10 seconds (`COMMENTARY_BATCH_MS`), only while a fan is connected, on a model of its own.
+    Every other ball gets the factual template line at once. A refused line is not asked again: the next batch is a better use of a request.
+16. **Ask is open without login**, limited to 10 questions a minute per user or IP, because the required contract does not mention a token.

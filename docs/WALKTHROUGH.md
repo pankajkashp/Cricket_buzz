@@ -28,7 +28,17 @@ reconnect storm after a network drop, when everyone replays from Postgres at onc
 balancer with Redis pub/sub (`realtime/bus.ts` is already written for this), recent balls kept in memory for replay, and
 a random reconnect delay in the client.
 
-**How do you stop the AI from inventing stats?** Written with Phase 06.
+**How do you stop the AI from inventing stats?** `modules/ask/service.ts`, `ai/commentary.ts`
+The AI never reads the database and never writes a query. For a question it only picks an intent from a fixed list; our own
+function then calculates the numbers. The AI may reword that answer, but if it adds, changes or drops a number or a name, we
+throw its text away and send ours. For commentary it gets only the facts of that ball and may use only words from an allowed
+list; otherwise the ball gets our template line.
+
+```
+question -> AI: intent + player -> our query -> facts + our answer -> AI: reword -> check -> fan
+                                                        |                             | failed
+                                                        +------------ our answer -----+
+```
 
 ## Login and roles
 - **Why argon2id?** It needs a lot of memory per guess, so cracking on a GPU is expensive. `modules/auth/password.ts`
@@ -76,3 +86,18 @@ a random reconnect delay in the client.
   cannot leave them, and the answer must be JSON of a fixed shape. The word filter runs first and cannot be talked to.
 - **How would you change the AI provider?** Everything calls `LlmProvider.complete`. Groq and Gemini share one client
   class with different settings; `ai/index.ts` tries them in order within one time budget.
+
+## AI
+- **Why does commentary not slow the feed?** The ball and a job row are saved in one transaction and the ball is sent. A
+  separate worker picks up the job later. `simulator/persist.ts`, `ai/worker.ts`
+- **What does `SKIP LOCKED` do?** Two workers can take jobs at the same time. A row that one of them is taking is skipped by
+  the other, not waited for, so no ball is done twice. `ai/worker.ts`, `claimJobs`
+- **The server dies while writing commentary?** The job stays RUNNING. After 30 seconds any worker may take it again, and the
+  unique key (ball, language) prevents a second line.
+- **Why a list of allowed words?** We first listed forbidden words, and the real AI still invented "plays and misses". You can
+  never list everything it may invent, but you can list what is safe. `VOCABULARY` in `ai/commentary.ts`
+- **34,560 balls a day with a free AI quota?** One request covers about 4 balls, only while somebody watches. The other balls
+  get a correct template line.
+- **What if the AI is down?** Commentary uses the template. Ask recognises common questions by keywords and answers from the
+  same queries. The numbers are always right; only the wording is plainer. `modules/ask/classify.ts`
+- **Which question is refused?** Everything outside the list: weather, predictions, real players, other matches.

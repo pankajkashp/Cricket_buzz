@@ -6,6 +6,8 @@ import { config } from './config';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { apiLimiter } from './middleware/rateLimit';
+import { askRouter } from './modules/ask/routes';
+import type { AskDeps } from './modules/ask/service';
 import { authRouter } from './modules/auth/routes';
 import { requireAuth, requireRole } from './middleware/auth';
 import { chatRouter } from './modules/chat/routes';
@@ -15,7 +17,7 @@ import { predictionsRouter } from './modules/predictions/routes';
 import type { Hub } from './realtime/hub';
 import type { SimulatorLoop } from './simulator/loop';
 
-export type AppDeps = { simulator: SimulatorLoop; hub: Hub } & ChatDeps;
+export type AppDeps = { simulator: SimulatorLoop; hub: Hub } & ChatDeps & AskDeps;
 
 /**
  * Builds the Express app without listening on a port.
@@ -62,6 +64,7 @@ export function createApp(deps: AppDeps) {
   app.use('/api/matches', matchesRouter(deps.simulator));
   app.use('/api/matches', predictionsRouter);
   app.use('/api/matches', chatRouter(deps));
+  app.use('/api/matches', askRouter(deps));
 
   app.get('/api/metrics', requireAuth, requireRole('ADMIN'), (_req, res) => {
     res.json(deps.hub.metrics());

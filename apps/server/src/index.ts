@@ -7,6 +7,7 @@ import { logger } from './lib/logger';
 import { disconnectPrisma } from './lib/prisma';
 import { createRedis } from './lib/redis';
 import { createSlidingWindow } from './lib/slidingWindow';
+import { ASK_LIMIT, ASK_WINDOW_MS } from './modules/ask/service';
 import { CHAT_LIMIT, CHAT_WINDOW_MS } from './modules/chat/service';
 import { createBus } from './realtime/bus';
 import { Hub } from './realtime/hub';
@@ -34,6 +35,7 @@ const app = createApp({
   bus,
   llm,
   chatLimiter: createSlidingWindow(redis, 'chat', CHAT_LIMIT, CHAT_WINDOW_MS),
+  askLimiter: createSlidingWindow(redis, 'ask', ASK_LIMIT, ASK_WINDOW_MS),
 });
 const server = http.createServer(app);
 attachWebSocket(server, hub);

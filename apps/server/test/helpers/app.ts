@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { AiUnavailableError, type LlmProvider } from '../../src/ai/provider';
 import { createApp } from '../../src/app';
 import { MemorySlidingWindow } from '../../src/lib/slidingWindow';
+import { ASK_LIMIT, ASK_WINDOW_MS } from '../../src/modules/ask/service';
 import { CHAT_LIMIT, CHAT_WINDOW_MS } from '../../src/modules/chat/service';
 import { LocalBus, type Bus } from '../../src/realtime/bus';
 import { Hub } from '../../src/realtime/hub';
@@ -26,6 +27,7 @@ export function testApp(bus: Bus = new LocalBus(), heartbeatMs?: number) {
     bus,
     llm: { complete: (request) => fakeAi.complete(request) },
     chatLimiter: new MemorySlidingWindow(CHAT_LIMIT, CHAT_WINDOW_MS),
+    askLimiter: new MemorySlidingWindow(ASK_LIMIT, ASK_WINDOW_MS),
   });
   return { app, simulator, hub, bus };
 }

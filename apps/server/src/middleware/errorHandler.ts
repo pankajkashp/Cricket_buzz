@@ -35,6 +35,8 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof AppError) {
     const body: ErrorBody = { error: { code: err.code, message: err.message } };
     if (err.details !== undefined) body.error.details = err.details;
+    const { retryAfterMs } = (err.details ?? {}) as { retryAfterMs?: number };
+    if (retryAfterMs) res.setHeader('Retry-After', Math.ceil(retryAfterMs / 1000));
     res.status(err.status).json(body);
     return;
   }

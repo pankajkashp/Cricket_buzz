@@ -1,7 +1,7 @@
 import type { LlmProvider } from '../../ai/provider';
-import { notFound, tooMany, unprocessable } from '../../lib/errors';
+import { notFound, unprocessable } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import type { SlidingWindow } from '../../lib/slidingWindow';
+import { enforce, type SlidingWindow } from '../../lib/slidingWindow';
 import type { Bus } from '../../realtime/bus';
 import { moderate } from './moderation';
 
@@ -24,8 +24,7 @@ async function assertMatch(matchId: string) {
 export async function postMessage(deps: ChatDeps, userId: string, matchId: string, text: string) {
   await assertMatch(matchId);
 
-  const { allowed, retryAfterMs } = await deps.chatLimiter.hit(`${matchId}:${userId}`);
-  if (!allowed) throw tooMany('You are sending messages too fast', 'RATE_LIMITED', { retryAfterMs });
+  await enforce(deps.chatLimiter, `${matchId}:${userId}`, 'You are sending messages too fast');
 
   const verdict = await moderate(deps.llm, text);
   if (!verdict.allowed) {

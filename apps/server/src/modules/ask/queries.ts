@@ -1,0 +1,258 @@
+import { MAX_LEGAL_BALLS } from '../../cricket/engine';
+import type { GameState } from '../../cricket/types';
+import { prisma } from '../../lib/prisma';
+import { scorecardView } from '../matches/scorecardView';
+import type { Intent, Question } from './intents';
+import { resolvePlayer, type Player } from './resolvePlayer';
+
+/**
+ * `facts` = the numbers and names behind the answer. `text` = a correct answer written by code.
+ * `exact` = do not let the AI reword it (lists and refusals). `evidence` = seqs of the balls that prove it.
+ */
+export type Result = { text: string; facts: Record<string, string | number>; evidence: number[]; exact?: boolean };
+
+type Ball = {
+  seq: number; innings: number; over: number; overEnd: boolean; strikerId: string; bowlerId: string;
+  batRuns: number; totalRuns: number; isWicket: boolean; wicketType: string | null; extraType: string | null;
+};
+export type Context = {
+  view: ReturnType<typeof scorecardView>;
+  roster: Player[];
+  teamName: (id: string) => string;
+  balls: Ball[];
+  previousResult: string | null;
+};
+
+/** Reads everything about the CURRENT game of the match. Null before the first game. */
+export async function loadContext(matchId: string): Promise<Context | null> {
+  const match = await prisma.match.findUnique({ where: { id: matchId }, select: { currentGame: true } });
+  const game = match?.currentGame;
+  if (!game) return null;
+  const state = game.state as unknown as GameState;
+  const [balls, previous] = await Promise.all([
+    prisma.ball.findMany({
+      where: { gameId: game.id },
+      orderBy: { seq: 'asc' },
+      select: {
+        seq: true, innings: true, over: true, overEnd: true, strikerId: true, bowlerId: true,
+        batRuns: true, totalRuns: true, isWicket: true, wicketType: true, extraType: true,
+      },
+    }),
+    prisma.game.findFirst({ where: { matchId, number: game.number - 1 }, select: { result: true } }),
+  ]);
+  return {
+    view: scorecardView(state),
+    roster: state.teams.flatMap((t) => t.players.map((p) => ({ id: p.id, name: p.name }))),
+    teamName: (id) => state.teams.find((t) => t.id === id)!.name,
+    balls,
+    previousResult: previous?.result ?? null,
+  };
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : word === 'six' ? 'es' : 's'}`;
+const say = (text: string, facts: Result['facts'] = {}, evidence: number[] = []): Result => ({ text, facts, evidence });
+const exactly = (text: string, facts: Result['facts'] = {}, evidence: number[] = []): Result => ({ text, facts, evidence, exact: true });
+const seqs = (balls: Ball[]) => balls.map((b) => b.seq);
+
+const current = (c: Context) => c.view.innings.at(-1)!;
+const inningsIn = (c: Context, q: Question) => c.view.innings.filter((i) => !q.innings || i.number === q.innings);
+const batters = (c: Context, q: Question) => inningsIn(c, q).flatMap((i) => i.batting);
+const bowlers = (c: Context, q: Question) => inningsIn(c, q).flatMap((i) => i.bowling);
+
+type Batter = ReturnType<typeof batters>[number];
+
+/** All rows that share the best value, so a tie is reported as a tie. */
+function best<T>(rows: T[], value: (row: T) => number): T[] {
+  const top = Math.max(...rows.map(value));
+  return rows.filter((row) => value(row) === top);
+}
+const names = (rows: { name: string }[]) => rows.map((r) => r.name).join(' and ');
+
+/** "Who has the most X", for batters. */
+function mostHit(c: Context, q: Question, what: 'fours' | 'sixes', runs: 4 | 6): Result {
+  const leaders = best(batters(c, q).filter((b) => b[what] > 0), (b) => b[what]);
+  if (leaders.length === 0) return exactly(`Nobody has hit a ${what === 'fours' ? 'four' : 'six'} yet in this game.`);
+  const n = leaders[0]![what];
+  const verb = leaders.length > 1 ? 'have each' : 'has';
+  const unit = plural(n, what === 'fours' ? 'four' : 'six');
+  const proof = c.balls.filter((b) => b.batRuns === runs && leaders.some((l) => l.id === b.strikerId));
+  return say(`${names(leaders)} ${verb} hit the most ${what} in this game: ${unit}.`, { players: names(leaders), [what]: n }, seqs(proof));
+}
+
+function playerHit(c: Context, player: Player, what: 'fours' | 'sixes', runs: 4 | 6): Result {
+  const b = batterCard(c, player);
+  if (!b) return exactly(`${player.name} has not batted yet in this game.`);
+  const unit = plural(b[what], what === 'fours' ? 'four' : 'six');
+  const proof = c.balls.filter((x) => x.strikerId === player.id && x.batRuns === runs);
+  return say(`${player.name} has hit ${unit} in this game.`, { player: player.name, [what]: b[what] }, seqs(proof));
+}
+
+const batterCard = (c: Context, player: Player): Batter | undefined => c.view.innings.flatMap((i) => i.batting).find((b) => b.id === player.id);
+
+/** What a chase still needs, or the reason why that question has no answer now. */
+function chase(c: Context): { need: number; ballsLeft: number; rate: number; team: string } | Result {
+  if (c.view.status === 'COMPLETED') return exactly(`This game is over: ${c.view.result}.`, { result: c.view.result ?? '' });
+  const inn = current(c);
+  if (inn.number === 1 || inn.required === null || inn.rrr === null) {
+    return exactly('There is no target yet: the first innings is still on.');
+  }
+  return { need: inn.required, ballsLeft: MAX_LEGAL_BALLS - inn.legalBalls, rate: inn.rrr, team: c.teamName(inn.battingTeamId) };
+}
+
+type Query = (c: Context, q: Question) => Result;
+type PlayerQuery = (c: Context, player: Player) => Result;
+
+const PLAYER_QUERIES: Partial<Record<Intent, PlayerQuery>> = {
+  PLAYER_RUNS: (c, player) => {
+    const b = batterCard(c, player);
+    if (!b) return exactly(`${player.name} has not batted yet in this game.`);
+    return say(
+      `${player.name} has scored ${plural(b.runs, 'run')} off ${plural(b.balls, 'ball')} at a strike rate of ${b.strikeRate}${b.out ? ' and is out' : ''}.`,
+      { player: player.name, runs: b.runs, balls: b.balls, strikeRate: b.strikeRate, status: b.out ? 'out' : 'not out' },
+      seqs(c.balls.filter((x) => x.strikerId === player.id && x.batRuns > 0)),
+    );
+  },
+  PLAYER_SIXES: (c, player) => playerHit(c, player, 'sixes', 6),
+  PLAYER_FOURS: (c, player) => playerHit(c, player, 'fours', 4),
+  PLAYER_BOWLING: (c, player) => {
+    const b = c.view.innings.flatMap((i) => i.bowling).find((x) => x.id === player.id);
+    if (!b) return exactly(`${player.name} has not bowled yet in this game.`);
+    return say(
+      `${player.name} has taken ${plural(b.wickets, 'wicket')} for ${plural(b.runs, 'run')} in ${b.overs} overs, an economy of ${b.economy}.`,
+      { player: player.name, wickets: b.wickets, runs: b.runs, overs: b.overs, economy: b.economy },
+      seqs(c.balls.filter((x) => x.bowlerId === player.id && x.isWicket && x.wicketType !== 'RUN_OUT')),
+    );
+  },
+};
+
+const QUERIES: Partial<Record<Intent, Query>> = {
+  TOP_SCORER: (c, q) => {
+    const leaders = best(batters(c, q).filter((b) => b.runs > 0), (b) => b.runs);
+    if (leaders.length === 0) return exactly('Nobody has scored a run yet in this innings.');
+    const proof = seqs(c.balls.filter((b) => leaders.some((l) => l.id === b.strikerId) && b.batRuns > 0));
+    const { runs, balls } = leaders[0]!;
+    if (leaders.length > 1) return exactly(`${names(leaders)} are level at the top with ${plural(runs, 'run')} each.`, { players: names(leaders), runs }, proof);
+    return say(`${names(leaders)} is the top scorer with ${plural(runs, 'run')} off ${plural(balls, 'ball')}.`, { topScorer: names(leaders), runs, balls }, proof);
+  },
+  MOST_SIXES: (c, q) => mostHit(c, q, 'sixes', 6),
+  MOST_FOURS: (c, q) => mostHit(c, q, 'fours', 4),
+  TOP_WICKET_TAKER: (c, q) => {
+    const most = best(bowlers(c, q).filter((b) => b.wickets > 0), (b) => b.wickets);
+    if (most.length === 0) return exactly('No bowler has taken a wicket yet.');
+    const { wickets, runs } = most[0]!;
+    const proof = seqs(c.balls.filter((b) => b.isWicket && b.wicketType !== 'RUN_OUT' && most.some((m) => m.id === b.bowlerId)));
+    if (most.length > 1) return exactly(`${names(most)} lead with ${plural(wickets, 'wicket')} each.`, { bowlers: names(most), wickets }, proof);
+    return say(`${names(most)} has the most wickets: ${wickets} for ${plural(runs, 'run')}.`, { bowler: names(most), wickets, runs }, proof);
+  },
+  CURRENT_SCORE: (c) => {
+    const inn = current(c);
+    const facts = { team: c.teamName(inn.battingTeamId), score: `${inn.runs}/${inn.wickets}`, overs: inn.overs };
+    if (c.view.status === 'COMPLETED') return exactly(`${c.view.result}. The last innings ended at ${facts.score} in ${inn.overs} overs.`, facts);
+    const crease = inn.batting.filter((b) => b.atCrease).map((b) => `${b.name} ${b.runs} (${b.balls})`).join(' and ');
+    const bowler = inn.bowling.find((b) => b.current)?.name;
+    return exactly(
+      `${facts.team} are ${facts.score} after ${inn.overs} overs${inn.target ? `, chasing ${inn.target}` : ''}. ` +
+        `At the crease: ${crease}.${bowler ? ` ${bowler} is bowling.` : ''}`,
+      { ...facts, ...(inn.target && { target: inn.target }), atTheCrease: crease, ...(bowler && { bowler }) },
+    );
+  },
+  RUN_RATE: (c) => {
+    const inn = current(c);
+    const team = c.teamName(inn.battingTeamId);
+    return say(`${team} are scoring at ${inn.runRate} runs per over.`, { team, runRate: inn.runRate, runs: inn.runs, overs: inn.overs });
+  },
+  REQUIRED_RUNS: (c) => {
+    const now = chase(c);
+    if ('text' in now) return now;
+    return say(`${now.team} need ${plural(now.need, 'run')} from ${plural(now.ballsLeft, 'ball')} to win.`, { team: now.team, runsNeeded: now.need, ballsLeft: now.ballsLeft });
+  },
+  REQUIRED_RATE: (c) => {
+    const now = chase(c);
+    if ('text' in now) return now;
+    return say(
+      `${now.team} need ${now.rate} runs per over: ${plural(now.need, 'run')} from ${plural(now.ballsLeft, 'ball')}.`,
+      { team: now.team, requiredRate: now.rate, runsNeeded: now.need, ballsLeft: now.ballsLeft },
+    );
+  },
+  RUNS_IN_LAST_N_OVERS: (c, q) => {
+    const inn = current(c);
+    const balls = c.balls.filter((b) => b.innings === inn.number);
+    const done = balls.filter((b) => b.overEnd).map((b) => b.over); // only finished overs, so the number is comparable
+    const overs = done.slice(-q.overs);
+    if (overs.length === 0) return exactly('No over has been completed yet in this innings.');
+    const inThem = balls.filter((b) => overs.includes(b.over));
+    const runs = inThem.reduce((sum, b) => sum + b.totalRuns, 0);
+    const wickets = inThem.filter((b) => b.isWicket).length;
+    const team = c.teamName(inn.battingTeamId);
+    return say(
+      `${team} scored ${plural(runs, 'run')} and lost ${plural(wickets, 'wicket')} in the last ${plural(overs.length, 'completed over')}.`,
+      { team, completedOvers: overs.length, runs, wicketsLost: wickets },
+      seqs(inThem.filter((b) => b.totalRuns >= 4 || b.isWicket)),
+    );
+  },
+  HIGHEST_STRIKE_RATE: (c, q) => {
+    const MIN_BALLS = 10; // one lucky six off one ball is not a strike rate
+    const leaders = best(batters(c, q).filter((b) => b.balls >= MIN_BALLS), (b) => b.strikeRate);
+    if (leaders.length === 0) return exactly(`No batter has faced ${MIN_BALLS} balls yet, so a strike rate says little.`);
+    const { runs, balls, strikeRate } = leaders[0]!;
+    if (leaders.length > 1) return exactly(`${names(leaders)} share the best strike rate: ${strikeRate}.`, { players: names(leaders), strikeRate });
+    return say(
+      `${names(leaders)} has the best strike rate: ${strikeRate} (${runs} off ${balls}), counting batters who faced at least ${MIN_BALLS} balls.`,
+      { player: names(leaders), strikeRate, runs, balls, minimumBalls: MIN_BALLS },
+    );
+  },
+  BEST_ECONOMY: (c, q) => {
+    const leaders = best(bowlers(c, q).filter((b) => Number(b.overs) >= 1), (b) => -b.economy);
+    if (leaders.length === 0) return exactly('No bowler has completed an over yet.');
+    const { economy, overs, runs } = leaders[0]!;
+    if (leaders.length > 1) return exactly(`${names(leaders)} share the best economy: ${economy} runs per over.`, { players: names(leaders), economy });
+    return say(`${names(leaders)} is the most economical bowler: ${economy} runs per over (${runs} runs in ${overs} overs).`, { bowler: names(leaders), economy, runs, overs });
+  },
+  CURRENT_PARTNERSHIP: (c) => {
+    const inn = current(c);
+    const pair = inn.batting.filter((b) => b.atCrease);
+    if (pair.length < 2) return exactly('There is no partnership at the moment: the innings is over.');
+    const { runs, balls } = inn.partnership;
+    return say(`${names(pair)} have added ${plural(runs, 'run')} off ${plural(balls, 'ball')} together.`, { batters: names(pair), runs, balls });
+  },
+  FALL_OF_WICKETS: (c, q) => {
+    const inn = (q.innings && c.view.innings.find((i) => i.number === q.innings)) || current(c);
+    const team = c.teamName(inn.battingTeamId);
+    if (inn.fallOfWickets.length === 0) return exactly(`${team} have not lost a wicket yet.`, { team });
+    const list = inn.fallOfWickets.map((f) => `${f.runs}/${f.wicket} (${f.name}, ${f.overs} ov)`).join(', ');
+    return exactly(`${team} lost their wickets at ${list}.`, { team, fallOfWickets: list }, seqs(c.balls.filter((b) => b.innings === inn.number && b.isWicket)));
+  },
+  EXTRAS: (c, q) => {
+    const inn = (q.innings && c.view.innings.find((i) => i.number === q.innings)) || current(c);
+    const { wides, noBalls, byes, legByes } = inn.extras;
+    const total = wides + noBalls + byes + legByes;
+    const team = c.teamName(inn.battingTeamId);
+    return exactly(
+      `${team} got ${plural(total, 'extra run')}: wides ${wides}, no-balls ${noBalls}, byes ${byes}, leg byes ${legByes}.`,
+      { team, total, wides, noBalls, byes, legByes },
+      seqs(c.balls.filter((b) => b.innings === inn.number && b.extraType)),
+    );
+  },
+  MATCH_RESULT: (c) => {
+    if (c.view.status === 'COMPLETED') return exactly(`${c.view.result}.`, { result: c.view.result ?? '' });
+    const before = c.previousResult ? ` The previous game: ${c.previousResult}.` : '';
+    return exactly(`This game is still on, so there is no result yet.${before}`, c.previousResult ? { previousResult: c.previousResult } : {});
+  },
+};
+
+const REFUSAL =
+  'I can only answer from the stored data of the current game: scores, batters, bowlers, partnerships and run rates. ' +
+  'Try "Who is the top scorer?" or "How many runs came in the last 3 overs?"';
+
+/** Runs the ONE fixed function that belongs to the intent. No text from the fan or the AI ever becomes a query. */
+export function runQuery(c: Context, q: Question): Result {
+  const forPlayer = PLAYER_QUERIES[q.intent];
+  if (forPlayer) {
+    if (!q.player) return exactly('Which player do you mean? Please add the name.');
+    const found = resolvePlayer(q.player, c.roster);
+    if (found.kind === 'ambiguous') return exactly(`Did you mean ${found.players.map((p) => p.name).join(' or ')}?`);
+    if (found.kind === 'none') return exactly('That player is not in this game, so I have no numbers for them.');
+    return forPlayer(c, found.player);
+  }
+  return QUERIES[q.intent]?.(c, q) ?? exactly(REFUSAL);
+}

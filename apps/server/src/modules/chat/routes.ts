@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { AppError } from '../../lib/errors';
 import { requireAuth } from '../../middleware/auth';
 import { MatchParams } from '../matches/schemas';
 import { ChatBody, HistoryQuery } from './schemas';
@@ -12,15 +11,7 @@ export function chatRouter(deps: ChatDeps) {
   router.post('/:id/chat', requireAuth, async (req, res) => {
     const { id } = MatchParams.parse(req.params);
     const { text } = ChatBody.parse(req.body);
-    try {
-      res.status(201).json({ message: await postMessage(deps, req.user!.id, id, text) });
-    } catch (err) {
-      if (err instanceof AppError && err.status === 429) {
-        const { retryAfterMs } = err.details as { retryAfterMs: number };
-        res.setHeader('Retry-After', Math.ceil(retryAfterMs / 1000));
-      }
-      throw err;
-    }
+    res.status(201).json({ message: await postMessage(deps, req.user!.id, id, text) });
   });
 
   router.get('/:id/chat', async (req, res) => {

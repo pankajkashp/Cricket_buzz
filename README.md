@@ -3,7 +3,7 @@
 A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
 without missing one. Fans predict the runs of the next over and climb a live leaderboard.
 
-**Status:** the backend for login, live feed, realtime, predictions and fan chat is done. AI commentary, "Ask the match" and the web app are next.
+**Status:** the backend for login, live feed, realtime, predictions, fan chat, AI commentary and "Ask the match" is done. The web app is next.
 
 ## Requirements → code → tests
 Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
@@ -15,7 +15,7 @@ Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 | M3 | Live to everyone, replay after reconnect | done | `realtime/hub.ts` | `integration/ws`, `load/ws-load.ts` |
 | M4 | Predictions, scoring, leaderboard | done | `modules/predictions/` | `unit/predictions`, `integration/predictions` |
 | M5 | Fan chat, rate limit, moderation | done | `modules/chat/`, `lib/slidingWindow.ts`, `ai/` | `unit/chat.filter`, `unit/slidingWindow`, `unit/ai`, `integration/chat`, `live/moderation-eval.ts` |
-| M6 | AI commentary, "Ask the match" | planned | | |
+| M6 | AI commentary, "Ask the match" | done | `ai/commentary.ts`, `ai/worker.ts`, `modules/ask/` | `unit/commentary`, `unit/ask`, `integration/commentary`, `integration/ask`, `live/ask-smoke.ts` |
 | M7 | Mobile web app | planned | [design](docs/DESIGN.md) | |
 
 Measured results, including the 50-client load test: [docs/QUALITY.md](docs/QUALITY.md).
@@ -27,7 +27,7 @@ simulator ──1 transaction──▶ Postgres        (ball + seq + game snapsh
     ▼
 event bus ──▶ WebSocket hub ──▶ every fan    (Redis links several instances)
     │
-    └─ in the background: score predictions, update the leaderboard, delete old balls
+    └─ in the background: score predictions, update the leaderboard, write commentary, delete old balls
 ```
 The ball is always sent first. Everything slower runs behind it and cannot delay the feed.
 
@@ -44,6 +44,8 @@ The ball is always sent first. Everything slower runs behind it and cannot delay
 | `GET /api/matches/:id/leaderboard` | all | top 10, plus `me` when logged in |
 | `POST /api/matches/:id/chat` | fan | `{ text }`; abuse gets 422, the 6th message in 10 s gets 429 |
 | `GET /api/matches/:id/chat?before=<id>` | all | chat history, newest first |
+| `GET /api/matches/:id/commentary?since=<seq>` | all | stored commentary lines, ascending |
+| `POST /api/matches/:id/ask` | all | `{ question }`; returns `{ answer, intent, facts, evidence }` |
 | `POST /api/matches/:id/simulate` | admin | `step`, `pause`, `resume`, `reset` |
 
 ## Run it locally

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Redis } from 'ioredis';
+import { tooMany } from './errors';
 import { logger } from './logger';
 
 export type HitResult = { allowed: boolean; retryAfterMs: number };
@@ -80,4 +81,10 @@ export class RedisSlidingWindow implements SlidingWindow {
 
 export function createSlidingWindow(redis: Redis | null, name: string, limit: number, windowMs: number): SlidingWindow {
   return redis ? new RedisSlidingWindow(redis, name, limit, windowMs) : new MemorySlidingWindow(limit, windowMs);
+}
+
+/** Counts one hit, or answers 429. The error handler turns retryAfterMs into a Retry-After header. */
+export async function enforce(window: SlidingWindow, key: string, message: string): Promise<void> {
+  const { allowed, retryAfterMs } = await window.hit(key);
+  if (!allowed) throw tooMany(message, 'RATE_LIMITED', { retryAfterMs });
 }
