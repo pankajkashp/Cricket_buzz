@@ -34,7 +34,7 @@ export function createLlm(config: Config): LlmProvider {
         name: 'groq',
         baseUrl: 'https://api.groq.com/openai/v1',
         apiKey: config.GROQ_API_KEY,
-        models: { fast: config.GROQ_MODEL_FAST, smart: config.GROQ_MODEL_SMART },
+        models: { fast: config.GROQ_MODEL_FAST, smart: config.GROQ_MODEL_SMART, bulk: config.GROQ_MODEL_BULK },
         requestsPerMinute: config.GROQ_RPM,
       }),
     );
@@ -45,7 +45,7 @@ export function createLlm(config: Config): LlmProvider {
         name: 'gemini',
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
         apiKey: config.GEMINI_API_KEY,
-        models: { fast: config.GEMINI_MODEL, smart: config.GEMINI_MODEL },
+        models: { fast: config.GEMINI_MODEL, smart: config.GEMINI_MODEL, bulk: config.GEMINI_MODEL },
         requestsPerMinute: config.GEMINI_RPM,
       }),
     );

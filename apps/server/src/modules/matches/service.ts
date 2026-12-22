@@ -101,3 +101,13 @@ export async function getBallsSince(id: string, since: number, limit: number) {
   const { balls, hasMore } = await loadBalls(id, since, limit);
   return { balls, hasMore, nextSince: balls.at(-1)?.seq ?? since };
 }
+
+export async function getCommentarySince(id: string, since: number, limit: number) {
+  await getMatchOr404(id);
+  return prisma.commentary.findMany({
+    where: { matchId: id, seq: { gt: since } },
+    orderBy: { seq: 'asc' },
+    take: limit,
+    select: { seq: true, text: true, source: true },
+  });
+}

@@ -1,8 +1,11 @@
 import type { z } from 'zod';
 
 export type LlmRequest = {
-  /** 'fast' = small model for short, frequent work; 'smart' = larger model for questions and summaries. */
-  tier: 'fast' | 'smart';
+  /**
+   * Which model does the work: 'fast' = chat moderation, 'smart' = questions and summaries, 'bulk' = commentary.
+   * Each model has its own daily quota, so commentary can never use up the requests for chat or questions.
+   */
+  tier: 'fast' | 'smart' | 'bulk';
   system: string;
   user: string;
   maxTokens: number;

@@ -39,10 +39,13 @@ const EnvSchema = z.object({
   GROQ_API_KEY: optional(z.string()),
   GROQ_MODEL_FAST: z.string().default('openai/gpt-oss-20b'),
   GROQ_MODEL_SMART: z.string().default('openai/gpt-oss-120b'),
+  GROQ_MODEL_BULK: z.string().default('qwen/qwen3.8-27b'),
   GROQ_RPM: z.coerce.number().int().positive().default(10),
   GEMINI_API_KEY: optional(z.string()),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_RPM: z.coerce.number().int().positive().default(10),
+  // One AI commentary request covers the balls of this many milliseconds. Shorter = fresher lines, but the daily quota ends sooner.
+  COMMENTARY_BATCH_MS: z.coerce.number().int().min(1000).default(10_000),
   // Balls of games that finished longer ago than this are deleted (see simulator/cleanup.ts).
   BALL_RETENTION_HOURS: z.coerce.number().int().min(1).default(48),
 });

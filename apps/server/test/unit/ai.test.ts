@@ -19,7 +19,7 @@ async function fakeService(handler: http.RequestListener, requestsPerMinute = 10
   server = http.createServer(handler);
   await new Promise<void>((r) => server!.listen(0, '127.0.0.1', r));
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return new ChatCompletionsProvider({ name: 'fake', baseUrl, apiKey: 'secret-key', models: { fast: 'f', smart: 's' }, requestsPerMinute });
+  return new ChatCompletionsProvider({ name: 'fake', baseUrl, apiKey: 'secret-key', models: { fast: 'f', smart: 's', bulk: 'b' }, requestsPerMinute });
 }
 const ok = (res: http.ServerResponse, content: string) => res.end(JSON.stringify({ choices: [{ message: { content } }] }));
 

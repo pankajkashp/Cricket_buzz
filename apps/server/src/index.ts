@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createLlm } from './ai';
+import { CommentaryWorker } from './ai/worker';
 import { createApp } from './app';
 import { config } from './config';
 import { logger } from './lib/logger';
@@ -20,11 +21,18 @@ const hub = new Hub(bus);
 connectAfterBall(simulator, bus);
 
 const redis = config.REDIS_URL ? createRedis(config.REDIS_URL, 'limits') : null;
+const llm = createLlm(config);
+const commentary = new CommentaryWorker({
+  bus,
+  llm,
+  hasFans: () => hub.clientCount > 0,
+  batchMs: config.COMMENTARY_BATCH_MS,
+});
 const app = createApp({
   simulator,
   hub,
   bus,
-  llm: createLlm(config),
+  llm,
   chatLimiter: createSlidingWindow(redis, 'chat', CHAT_LIMIT, CHAT_WINDOW_MS),
 });
 const server = http.createServer(app);
@@ -35,6 +43,7 @@ server.listen(config.PORT, '0.0.0.0', () => {
   if (config.SIMULATOR_ENABLED) {
     // Finish whatever a crash or a long sleep left undone.
     catchUp(simulator.matchId, bus).catch((err) => logger.error({ err }, 'catch-up at boot failed'));
+    commentary.start();
     simulator.start().catch((err) => logger.error({ err }, 'simulator failed to start'));
   }
 });
@@ -54,6 +63,7 @@ function shutdown(signal: NodeJS.Signals) {
   void simulator.stop(); // no new ticks; a running tick finishes its transaction
   hub.close(); // server.close() waits for open sockets, so close them first
   server.close(async (err) => {
+    await commentary.stop();
     await bus.close();
     redis?.disconnect();
     await disconnectPrisma().catch(() => undefined);
