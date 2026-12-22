@@ -44,11 +44,70 @@ test('send a chat message; an abusive one stays in the field', async ({ page }) 
   await expect(page.getByLabel('Message', { exact: true })).toHaveValue('you are a bastard');
 });
 
-test('ask a question and get an answer from the match', async ({ page }) => {
+test('several questions at once: each one gets its answer, and the newest is in view', async ({ page }) => {
+  await signUp(page); // guests share the limit of 10 questions a minute of their IP address
   await page.goto('/match/demo/ask');
-  await page.getByRole('button', { name: 'What is the required run rate?' }).click();
-  const answer = page.getByRole('region', { name: 'Answers' }).getByRole('listitem').filter({ hasText: 'What is the required run rate?' }).first();
-  await expect(answer).toContainText(/run|target|innings/i, { timeout: 15_000 });
+  const answers = page.getByRole('region', { name: 'Answers' }).getByRole('listitem');
+  const questions = ['What is the required run rate?', 'Who is the top scorer?', 'When did the wickets fall?', 'Who has hit the most sixes?'];
+  for (const question of questions) await page.getByRole('button', { name: question }).click(); // without waiting for an answer
+  await expect(answers.filter({ hasText: questions.at(-1)! }).first()).toBeInViewport();
+
+  await page.getByLabel('Every answer comes from').fill('who will win the match?');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Checking the scorebook')).toHaveCount(0, { timeout: 25_000 });
+  for (const question of questions) await expect(answers.filter({ hasText: question }).first()).toContainText(/run|target|innings|six|wicket/i);
+  await expect(page.getByRole('button', { name: 'Ask again' })).toHaveCount(0);
+});
+
+test('a question that fails says so and can be asked again', async ({ page }) => {
+  await page.route('**/api/**/ask', (route) => route.abort(), { times: 1 });
+  await page.goto('/match/demo/ask');
+  await page.getByRole('button', { name: 'Who is the top scorer?' }).click();
+  await expect(page.getByText('No connection to the server')).toBeVisible();
+  await page.getByRole('button', { name: 'Ask again' }).click();
+  await expect(page.getByRole('region', { name: 'Answers' })).toContainText(/top scorer with|no runs|not/i, { timeout: 15_000 });
+});
+
+test('an email that is already taken: the fan is told why and gets in with the first password', async ({ page }) => {
+  const email = `e2e-${crypto.randomUUID()}@example.test`;
+  const submit = page.locator('form button[type=submit]');
+  await page.request.post('/api/auth/signup', { data: { name: 'First', email, password: 'the-first-pass' } });
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('something-else');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('do not match');
+
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByLabel('Email')).toHaveValue(email); // nothing has to be typed again
+  await expect(page.getByLabel('Password')).toHaveValue('something-else');
+  await page.getByLabel('Name').fill('Second');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('no new one was made');
+
+  await page.getByRole('link', { name: 'Sign in with this email' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await page.getByLabel('Password').fill('the-first-pass');
+  await page.getByRole('button', { name: 'Show what I typed' }).click();
+  await expect(page.getByLabel('Password')).toHaveAttribute('type', 'text');
+  await submit.click();
+  await expect(page).toHaveURL(/\/match\/demo$/);
+});
+
+test('two quick clicks on Create account make one account', async ({ page }) => {
+  const statuses: number[] = [];
+  page.on('response', (r) => r.url().endsWith('/auth/signup') && statuses.push(r.status()));
+  await page.goto('/signup');
+  await page.getByLabel('Name').fill('Quick');
+  await page.getByLabel('Email').fill(`e2e-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel('Password').fill('quick-pass-1');
+  await page.locator('form button[type=submit]').dblclick();
+  await expect(page).toHaveURL(/\/match\/demo$/);
+  expect(statuses).toEqual([201]);
 });
 
 test('a guest sees the live score, the question and the chat, and is asked to sign in', async ({ page }) => {

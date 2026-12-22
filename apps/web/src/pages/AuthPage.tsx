@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { api, DEMO_MATCH, type ApiError } from '../lib/api';
@@ -18,51 +19,83 @@ function check(values: Values, signup: boolean): Errors {
   return errors;
 }
 
+/** What happened and what to do next. A 401 never says which of the two is wrong: that would tell a stranger who has an account. */
 function serverMessage(err: ApiError): string {
-  if (err.status === 401) return 'Email or password is wrong.';
-  if (err.status === 409) return 'This email already has an account. Sign in instead.';
+  if (err.status === 401) return 'This email and password do not match. Tap the eye to check what you typed. No account yet? Create one below.';
+  if (err.status === 409) {
+    return 'This email already has an account, so no new one was made. Sign in with the password you chose the first time, or use another email.';
+  }
   if (err.status === 429) return 'Too many attempts. Wait a few minutes and try again.';
   return err.message;
 }
 
-function Field({ name, label, error, ...input }: { name: keyof Values; label: string; error: string | undefined } & React.ComponentProps<'input'>) {
+type FieldProps = { name: keyof Values; label: string; error: string | undefined; hint?: string | undefined } & React.ComponentProps<'input'>;
+
+function Field({ name, label, error, hint, type, ...input }: FieldProps) {
+  const [visible, setVisible] = useState(false); // only used by the password
+  const Icon = visible ? EyeOff : Eye;
+  const note = error ?? hint;
   return (
     <div className="grid gap-1">
       <label htmlFor={name} className="font-semibold">
         {label}
       </label>
-      <input
-        id={name}
-        name={name}
-        className="field"
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${name}-error` : undefined}
-        {...input}
-      />
-      {error && (
-        <p id={`${name}-error`} className="text-sm text-wkt">
-          {error}
+      <div className="relative">
+        <input
+          id={name}
+          name={name}
+          type={visible ? 'text' : type}
+          className={`field ${type === 'password' ? 'pr-12' : ''}`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={note ? `${name}-note` : undefined}
+          {...input}
+        />
+        {type === 'password' && (
+          <button
+            type="button"
+            aria-label={visible ? 'Hide what I typed' : 'Show what I typed'}
+            onClick={() => setVisible(!visible)}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted"
+          >
+            <Icon size={20} aria-hidden />
+          </button>
+        )}
+      </div>
+      {note && (
+        <p id={`${name}-note`} className={`text-sm ${error ? 'text-wkt' : 'text-muted'}`}>
+          {note}
         </p>
       )}
     </div>
   );
 }
 
-export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
-  const signup = mode === 'signup';
+/** Both routes, /login and /signup, show this one form. So what the fan typed is still there after switching. */
+export function AuthPage() {
   const { session, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { from = `/match/${DEMO_MATCH}`, reason } = (location.state ?? {}) as { from?: string; reason?: string };
+  const signup = location.pathname === '/signup';
+  const state = (location.state ?? {}) as { from?: string; reason?: string };
+  const { from = `/match/${DEMO_MATCH}`, reason } = state;
   const [errors, setErrors] = useState<Errors>({});
 
   const submit = useMutation<{ token: string; user: User }, ApiError, Values>({
-    mutationFn: ({ name, ...rest }) => api(`/auth/${mode}`, signup ? { name, ...rest } : rest),
+    mutationFn: ({ name, ...rest }) => api(signup ? '/auth/signup' : '/auth/login', signup ? { name, ...rest } : rest),
     onSuccess: (result) => {
       signIn(result);
       void navigate(from, { replace: true });
     },
   });
+
+  const other = {
+    to: signup ? '/login' : '/signup',
+    state,
+    onClick() {
+      submit.reset(); // the message was about the other form
+      setErrors({});
+    },
+  };
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,11 +118,23 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       <form noValidate onSubmit={onSubmit} className="mt-6 grid gap-4">
         {signup && <Field name="name" label="Name" autoComplete="nickname" maxLength={60} error={errors.name} />}
         <Field name="email" label="Email" type="email" autoComplete="email" error={errors.email} />
-        <Field name="password" label="Password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} error={errors.password} />
+        <Field
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete={signup ? 'new-password' : 'current-password'}
+          hint={signup ? 'At least 8 characters.' : undefined}
+          error={errors.password}
+        />
         {submit.error && (
-          <p role="alert" className="border-l-2 border-wkt pl-3">
-            {serverMessage(submit.error)}
-          </p>
+          <div role="alert" className="grid gap-3 border-l-2 border-wkt pl-3">
+            <p>{serverMessage(submit.error)}</p>
+            {submit.error.status === 409 && (
+              <Link {...other} className="button button-quiet w-fit">
+                Sign in with this email
+              </Link>
+            )}
+          </div>
         )}
         <button type="submit" className="button" disabled={submit.isPending}>
           {submit.isPending ? 'One moment' : signup ? 'Create account' : 'Sign in'}
@@ -97,7 +142,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       </form>
       <p className="mt-6 text-muted">
         {signup ? 'Already have one? ' : 'New here? '}
-        <Link to={signup ? '/login' : '/signup'} state={location.state} className="font-semibold text-text underline underline-offset-4">
+        <Link {...other} className="font-semibold text-text underline underline-offset-4">
           {signup ? 'Sign in' : 'Create an account'}
         </Link>
       </p>

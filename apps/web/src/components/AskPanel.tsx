@@ -1,7 +1,6 @@
-import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { create } from 'zustand';
-import { api, type ApiError } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import type { Answer } from '../lib/types';
 import { retryAfter } from './ChatPanel';
 
@@ -14,21 +13,53 @@ const EXAMPLES = [
   'Who has hit the most sixes?',
 ];
 
-type Asked = Answer & { id: number; question: string };
+/** One question. It is on the screen from the tap on, and ends with an answer or with an error, never with nothing. */
+type Asked = { id: number; question: string; answer?: Answer; error?: string };
+
 /** Kept outside the component, so the answers are still there after a look at another tab. Newest first. */
 const useAsked = create<{ matchId: string; list: Asked[] }>(() => ({ matchId: '', list: [] }));
 
-function AnswerCard({ item }: { item: Asked }) {
-  const refused = item.intent === 'UNSUPPORTED';
+const errorText = (err: unknown) => {
+  if (!(err instanceof ApiError)) return 'Something went wrong. Try again.';
+  return err.status === 429 ? `You are asking too fast. Try again in ${Math.ceil(retryAfter(err) / 1000)} s.` : err.message;
+};
+
+/** Every question runs on its own, so a slow answer never blocks the next question. */
+async function askQuestion(matchId: string, question: string): Promise<void> {
+  const { matchId: shown, list } = useAsked.getState();
+  const before = shown === matchId ? list : [];
+  if (before.some((a) => a.question === question && !a.answer && !a.error)) return; // already on its way
+  const id = (before[0]?.id ?? 0) + 1;
+  useAsked.setState({ matchId, list: [{ id, question }, ...before].slice(0, 20) });
+
+  const result = await api<Answer>(`/matches/${matchId}/ask`, { question }).then(
+    (answer) => ({ answer }),
+    (err: unknown) => ({ error: errorText(err) }),
+  );
+  useAsked.setState((s) => (s.matchId === matchId ? { list: s.list.map((a) => (a.id === id ? { ...a, ...result } : a)) } : s));
+}
+
+function AnswerCard({ item, onRetry }: { item: Asked; onRetry: () => void }) {
+  const { answer, error } = item;
+  const refused = answer?.intent === 'UNSUPPORTED';
   return (
     <li className={`appear rounded-card bg-surface p-4 ${refused ? 'text-muted' : ''}`}>
       <p className="text-sm text-muted">{item.question}</p>
-      <p className={refused ? '' : 'text-lg font-semibold leading-snug'}>{item.answer}</p>
-      {item.evidence.length > 0 && (
+      {!answer && !error && <p className="breathe">Checking the scorebook</p>}
+      {error && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-l-2 border-wkt pl-3">
+          <p>{error}</p>
+          <button type="button" className="button button-quiet" onClick={onRetry}>
+            Ask again
+          </button>
+        </div>
+      )}
+      {answer && <p className={refused ? '' : 'text-lg font-semibold leading-snug'}>{answer.answer}</p>}
+      {answer && answer.evidence.length > 0 && (
         <details className="mt-2 text-sm">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">Show supporting deliveries</summary>
           <ul className="divide-y divide-line">
-            {item.evidence.map((e) => (
+            {answer.evidence.map((e) => (
               <li key={e.seq} className="flex gap-3 py-2">
                 <span className="w-10 flex-none font-display font-bold tabular-nums text-muted">{e.over}</span>
                 {e.text}
@@ -45,19 +76,17 @@ export function AskPanel({ matchId }: { matchId: string }) {
   const [text, setText] = useState('');
   const asked = useAsked();
   const list = asked.matchId === matchId ? asked.list : [];
+  const answers = useRef<HTMLDivElement>(null);
 
-  const ask = useMutation<Answer, ApiError, string>({
-    mutationFn: (question) => api(`/matches/${matchId}/ask`, { question }),
-    onSuccess(answer, question) {
-      useAsked.setState({ matchId, list: [{ ...answer, id: Date.now(), question }, ...list].slice(0, 20) });
-      setText('');
-    },
-  });
-  const submit = (question: string) => question.trim() && !ask.isPending && ask.mutate(question.trim());
-
+  function submit(question: string) {
+    if (!question.trim()) return;
+    void askQuestion(matchId, question.trim());
+    answers.current?.scrollTo({ top: 0 }); // the newest question is at the top: show it
+  }
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     submit(text);
+    setText('');
   }
 
   return (
@@ -80,38 +109,31 @@ export function AskPanel({ matchId }: { matchId: string }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <button type="submit" className="button px-4" disabled={ask.isPending || !text.trim()}>
+          <button type="submit" className="button px-4" disabled={!text.trim()}>
             Ask
           </button>
         </div>
       </form>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" tabIndex={0} role="region" aria-label="Answers">
-        <div role="status">{ask.isPending && <p className="py-2 text-muted">Checking the scorebook for “{ask.variables}”</p>}</div>
-        {ask.error && (
-          <p role="alert" className="border-l-2 border-wkt pl-3">
-            {ask.error.status === 429 ? `You are asking too fast. Try again in ${Math.ceil(retryAfter(ask.error) / 1000)} s.` : ask.error.message}
-          </p>
-        )}
+      {/* Above the answers, so they stay in the same place however many answers there are. */}
+      <ul aria-label="You can ask" className={`mt-3 flex gap-2 pb-2 ${list.length > 0 ? 'overflow-x-auto' : 'flex-wrap'}`}>
+        {EXAMPLES.map((question) => (
+          <li key={question} className="flex-none">
+            <button
+              type="button"
+              onClick={() => submit(question)}
+              className="min-h-11 rounded-full border-[1.5px] border-line px-4 text-left text-sm font-semibold"
+            >
+              {question}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div ref={answers} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" tabIndex={0} role="region" aria-label="Answers">
         <ol aria-live="polite" className="grid gap-3 py-2 empty:hidden">
           {list.map((item) => (
-            <AnswerCard key={item.id} item={item} />
+            <AnswerCard key={item.id} item={item} onRetry={() => submit(item.question)} />
           ))}
         </ol>
-        <h3 className="label mt-2">You can ask</h3>
-        <ul className="mt-2 flex flex-wrap gap-2 pb-3">
-          {EXAMPLES.map((question) => (
-            <li key={question}>
-              <button
-                type="button"
-                disabled={ask.isPending}
-                onClick={() => submit(question)}
-                className="min-h-11 rounded-full border-[1.5px] border-line px-4 text-left text-sm font-semibold"
-              >
-                {question}
-              </button>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

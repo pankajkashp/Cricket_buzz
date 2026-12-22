@@ -15,11 +15,15 @@ export class ApiError extends Error {
   }
 }
 
+/** The slowest thing the server does is an AI answer (about 12 s at worst). After this we stop waiting and say so. */
+const TIMEOUT_MS = 20_000;
+
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const token = useAuth.getState().session?.token;
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       method: body === undefined ? 'GET' : 'POST',
       headers: {
         ...(body !== undefined && { 'content-type': 'application/json' }),
@@ -27,7 +31,10 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'TimeoutError') {
+      throw new ApiError(0, 'TIMEOUT', 'The server is taking too long. Try again.');
+    }
     throw new ApiError(0, 'OFFLINE', 'No connection to the server. Check your internet and try again.');
   }
   const data = (await res.json().catch(() => null)) as { error?: { code: string; message: string; details?: unknown } } | null;

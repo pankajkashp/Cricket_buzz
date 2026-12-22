@@ -121,7 +121,8 @@ Known limits:
 ## All screens (Phase 08)
 23 Dec 2026, production build on this laptop, Google Chrome, `npm run e2e -w apps/web`.
 
-- 44 of 44 browser tests pass, each on a phone (Pixel 7) and a laptop size: sign up and predict, chat with an abusive message refused,
+- 52 of 52 browser tests pass, each on a phone (Pixel 7) and a laptop size: sign up and predict, an email that is already taken,
+  two quick clicks on Create account, several questions at once, a question that fails, chat with an abusive message refused,
   Ask, what a guest sees, opening a finished over, a fan at `/admin`.
 - Accessibility with axe-core: 8 pages, day and night, both sizes: 0 serious or critical problems. The first run found two real ones
   (the logo's label did not match its text, a loading line had a label where none is allowed); both are fixed.
@@ -143,3 +144,7 @@ Known limits:
 - Time between 600 consecutive balls, from the stored timestamps: median 2500 ms, 99% within 2641 ms, longest 3424 ms (once). The brief asks
   for a ball every 3 s, so the interval stays at 2.5 s.
 - After the redesign: Lighthouse mobile gives performance 100 on `/` and 99 on `/match/demo`, everything else 100 (one run each).
+- Ball timing during a deploy: before the fix one gap of 3424 ms, because the new process counted from its own start. After it, 39 balls around a
+  live deploy: longest gap 2539 ms. Locally three hand-overs between real processes: no ball missing, longest gap 2828 ms.
+- Colour contrast is a unit test (`apps/web/test/contrast.test.ts`): every text colour on every ground, both themes, and white on all team colours, is
+  at least 4.5 to 1.

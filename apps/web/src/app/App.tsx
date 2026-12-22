@@ -19,8 +19,10 @@ export function App() {
       <ErrorBoundary>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<AuthPage key="login" mode="login" />} />
-          <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
+          <Route element={<AuthPage />}>
+            <Route path="/login" />
+            <Route path="/signup" />
+          </Route>
           <Route path="/match/:id/:tab?" element={<MatchPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminPage />} />
