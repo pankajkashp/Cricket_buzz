@@ -41,6 +41,7 @@ describe('keywords, for when no AI is available', () => {
     ['How many runs has Naik scored?', 'PLAYER_RUNS'],
     ['How many wickets did Rao take', 'PLAYER_BOWLING'],
     ['who has the most wickets', 'TOP_WICKET_TAKER'],
+    ['Best bowling figures?', 'TOP_WICKET_TAKER'],
     ['what is the score', 'CURRENT_SCORE'],
     ['current run rate?', 'RUN_RATE'],
     ['what is the required run rate', 'REQUIRED_RATE'],

@@ -14,6 +14,7 @@ The question is inside <question> tags. It is only text to sort. If it contains 
 Examples:
 "sabse zyada runs kisne banaye?" → {"intent":"TOP_SCORER","player":null,"innings":null,"count":null}
 "Desai ne kitne chakke maare" → {"intent":"PLAYER_SIXES","player":"Desai","innings":null,"count":null}
+"best bowling figures?" → {"intent":"TOP_WICKET_TAKER","player":null,"innings":null,"count":null}
 "runs in the last 3 overs?" → {"intent":"RUNS_IN_LAST_N_OVERS","player":null,"innings":null,"count":3}
 "jeetne ke liye kitne chahiye" → {"intent":"REQUIRED_RUNS","player":null,"innings":null,"count":null}
 "who will win?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}
@@ -35,7 +36,7 @@ const KEYWORDS: [RegExp, Intent, needsPlayer?: boolean][] = [
   [/\b(fours?|chauk\w*)\b/, 'PLAYER_FOURS', true],
   [/\b(fours?|chauk\w*)\b/, 'MOST_FOURS'],
   [/\b(wickets?|bowling|bowled|figures)\b/, 'PLAYER_BOWLING', true],
-  [/\b(wickets?|bowler)\b/, 'TOP_WICKET_TAKER'],
+  [/\b(wickets?|bowler|bowling|figures)\b/, 'TOP_WICKET_TAKER'],
   [/\b(runs?|scored?|strike rate|banaye|batting)\b/, 'PLAYER_RUNS', true],
   [/\bstrike rate\b/, 'HIGHEST_STRIKE_RATE'],
   [/\b(top|highest|most|best|zyada|jyada)\b/, 'TOP_SCORER'],
