@@ -10,10 +10,10 @@ export function OverStrip({ over, bowler }: { over: ThisOver | null; bowler: str
   return (
     <section aria-label="This over" className="bg-raise p-3">
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h3 className="label">
+        <h2 className="label">
           {title}
           {bowler && <span className="text-text"> {bowler}</span>}
-        </h3>
+        </h2>
         <span className="font-display text-lg font-extrabold leading-none tabular-nums">
           {over?.runs ?? 0} <span className="label">{over?.runs === 1 ? 'run' : 'runs'}</span>
         </span>
