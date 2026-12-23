@@ -5,8 +5,9 @@ import { create } from 'zustand';
 type Recognition = {
   lang: string;
   interimResults: boolean;
-  onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void;
+  onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
   onerror: (event: { error: string }) => void;
+  onstart: () => void;
   onend: () => void;
   start: () => void;
   stop: () => void;
@@ -21,42 +22,96 @@ export const canListen = Recognizer !== undefined;
 
 export type VoiceLang = 'en-IN' | 'hi-IN';
 
+const OR_TYPE = 'Type your question, or use the microphone key of your keyboard.';
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'The microphone is blocked. Allow it for this site in your browser settings, or type your question.',
-  'service-not-allowed': 'Voice does not work in this browser. Type your question.',
-  'audio-capture': 'No microphone found. Type your question.',
+  'not-allowed': `The microphone is blocked. Allow it for this site in your browser settings. ${OR_TYPE}`,
+  'service-not-allowed': `Voice does not work in this browser. ${OR_TYPE}`,
+  'audio-capture': `No microphone found. ${OR_TYPE}`,
   'no-speech': 'Nothing heard. Tap the microphone and try again.',
-  network: 'The speech service of your browser cannot be reached. Type your question.',
+  network: `The speech service of your browser cannot be reached. ${OR_TYPE}`,
 };
+const NOT_STARTED = `The microphone did not start. ${OR_TYPE}`;
+
+const START_MS = 15_000; // time to answer the browser's "allow the microphone?" question
+const FIRST_WORD_MS = 8_000;
+const SILENCE_MS = 2_000; // this long without a new word = the question is complete
+const STOP_MS = 1_000; // time for the browser to deliver the last words after stop()
 
 /**
- * Listens to one question. `onText` gets the words while the fan speaks, `onDone` the final sentence.
+ * Listens to one question. `onText` gets the words while the fan speaks, `onDone` the whole question, exactly once.
  * The browser turns the sound into text (Chrome does that on Google's servers); our server only ever sees the text.
+ *
+ * Phones do not follow the standard closely: some never mark a sentence as final, some mark every word as final,
+ * and some never say that they stopped. So the question is sent when listening ENDS, and our own timer ends it.
  */
 export function useVoice(lang: VoiceLang, onText: (text: string) => void, onDone: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
-  const current = useRef<Recognition | null>(null);
-  useEffect(() => () => current.current?.abort(), []); // leaving the tab switches the microphone off
+  const current = useRef<{ stop: () => void; cancel: () => void } | null>(null);
+  useEffect(() => () => current.current?.cancel(), []); // leaving the tab switches the microphone off
 
   function start() {
     if (!Recognizer) return;
-    speechSynthesis?.cancel(); // or the microphone hears our own answer
+    window.speechSynthesis?.cancel(); // or the microphone hears our own answer
     const recognition = new Recognizer();
+    let heard = '';
+    let problem = NOT_STARTED;
+    let ended = false;
+    let timer = 0;
+
+    /** Every way to stop comes here, and only the first one counts. */
+    function end() {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
+      setListening(false);
+      if (heard.trim()) onDone(heard);
+      else setError(problem);
+    }
+    function stop() {
+      clearTimeout(timer);
+      recognition.stop();
+      timer = window.setTimeout(() => {
+        end();
+        recognition.abort();
+      }, STOP_MS);
+    }
+    function stopAfter(ms: number) {
+      clearTimeout(timer);
+      timer = window.setTimeout(stop, ms);
+    }
+    function cancel() {
+      ended = true;
+      clearTimeout(timer);
+      recognition.abort();
+    }
+
     recognition.lang = lang;
     recognition.interimResults = true;
-    recognition.onresult = ({ results }) => {
-      const parts = Array.from(results);
-      const text = parts.map((r) => r[0]!.transcript).join('');
-      onText(text);
-      if (parts.every((r) => r.isFinal)) onDone(text);
+    recognition.onstart = () => {
+      problem = ERRORS['no-speech']!;
+      stopAfter(FIRST_WORD_MS);
     };
-    recognition.onerror = (event) => setError(event.error === 'aborted' ? '' : (ERRORS[event.error] ?? 'That did not work. Type your question.'));
-    recognition.onend = () => setListening(false);
-    current.current = recognition;
+    recognition.onresult = ({ results }) => {
+      if (ended) return;
+      heard = Array.from(results, (r) => r[0]!.transcript).join('');
+      onText(heard);
+      stopAfter(SILENCE_MS);
+    };
+    recognition.onerror = (event) => {
+      problem = ERRORS[event.error] ?? `The microphone stopped. ${OR_TYPE}`;
+    };
+    recognition.onend = end;
+
+    current.current = { stop, cancel };
     setError('');
     setListening(true);
-    recognition.start();
+    stopAfter(START_MS);
+    try {
+      recognition.start();
+    } catch {
+      end();
+    }
   }
   return { listening, error, start, stop: () => current.current?.stop() };
 }
