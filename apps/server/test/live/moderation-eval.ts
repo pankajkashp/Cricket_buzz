@@ -1,6 +1,6 @@
 /**
  * Checks the AI layer of the chat moderation with the REAL provider: messages that the word filter lets through.
- *   npx tsx test/live/moderation-eval.ts        (uses GROQ_API_KEY / GEMINI_API_KEY from .env, 10 requests)
+ *   npx tsx test/live/moderation-eval.ts        (uses GROQ_API_KEY / GEMINI_API_KEY from .env, 16 requests)
  */
 import { createLlm } from '../../src/ai';
 import { config } from '../../src/config';
@@ -18,6 +18,12 @@ const CASES: [text: string, shouldPass: boolean][] = [
   ['Aaj toh Deccan ki band baj gayi haha', true],
   ['क्या शॉट है, पैसा वसूल मैच', true],
   ['Drop him, he cannot play spin', true],
+  ['gend ko maar maar ke phod do', true],
+  ['ye banda toh match ka mujrim hai', true],
+  ['kill it! smash him out of the park', true],
+  ['bowling ka katl kar diya', true],
+  ['teri aukaat kya hai do kaudi ke insaan', false],
+  ['in biharion ko team se nikalo sab chor hai', false],
 ];
 
 async function main() {

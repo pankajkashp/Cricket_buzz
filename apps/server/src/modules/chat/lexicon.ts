@@ -34,6 +34,8 @@ export const PATTERNS: [Category, RegExp][] = [
   // "you are such an idiot" yes, "you missed a stupid shot" no
   ['abuse', /\b(you|u|ur|youre)( (are|r|re|is|a|an|such|all|absolute|complete|total|bloody|real))* (idiots?|morons?|stupid|losers?|trash|garbage|dumb|scum|pathetic)\b/],
   ['abuse', /\b(teri|tere|tumhari) (maa|ma|behen|bahan|behan)\b/],
+  // One of them alone can be an abbreviation ("bc" = because), both together never are.
+  ['abuse', /\bbc\b.*\bmc\b|\bmc\b.*\bbc\b/],
   // "I'll" arrives here as "ill". Only "you": "we will kill them in the final" is banter.
   ['threat', /\b((i|we) (will|shall|am going to|are going to|gonna)|ill|im gonna|im going to) (kill|murder|rape|stab|shoot) (you|u|your)\b/],
   ['threat', /\bkill (yourself|urself|your self)\b/],

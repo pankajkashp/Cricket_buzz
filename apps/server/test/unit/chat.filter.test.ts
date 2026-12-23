@@ -21,6 +21,7 @@ describe('blocked by the word filter', () => {
     ['English', 'what a fucking joke', 'abuse'],
     ['capital letters', 'You BASTARD', 'abuse'],
     ['star', 'f*ck off', 'abuse'],
+    ['short forms together', 'bc kya khel rahe ho mc log', 'abuse'],
     ['stretched', 'fuuuuuck you', 'abuse'],
     ['stretched double letter', 'you asssssshole', 'abuse'],
     ['spaced', 'f u c k', 'abuse'],
