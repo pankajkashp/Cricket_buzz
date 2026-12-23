@@ -38,17 +38,18 @@ describe('reading, without an account', () => {
   });
 
   it('balls returns every ball after since, ascending', async () => {
-    const since = (await lastSeq()) - 20;
+    const last = await lastSeq();
+    const since = Math.max(0, last - 20); // a new database has only a few balls
     const { status, body } = await call(`/api/matches/demo/balls?since=${since}`);
     expect(status).toBe(200);
-    expect(body.balls.length).toBeGreaterThanOrEqual(20);
+    expect(body.balls.length).toBeGreaterThanOrEqual(last - since);
     body.balls.forEach((ball: object, i: number) => expect(ball).toMatchObject({ type: 'ball', seq: since + 1 + i }));
     expect((await call('/api/matches/demo/balls?since=abc')).status).toBe(400);
     expect((await call('/api/matches/no-such-match/balls?since=0')).status).toBe(404);
   });
 
   it('the socket replays what was missed, then sends live balls, without a gap', async () => {
-    const since = (await lastSeq()) - 10;
+    const since = Math.max(0, (await lastSeq()) - 10);
     const client = new TestClient(`${WS}?matchId=demo&since=${since}`);
     await until(() => client.has('replay_complete'));
     const replayed = client.seqs.length;
