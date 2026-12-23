@@ -32,6 +32,8 @@ const EnvSchema = z.object({
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   // Generous per-IP limit on the whole REST API, against scraping and simple floods.
   API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(1500),
+  // Sockets on one server. Protects the memory of a small host; a larger host can take more.
+  MAX_WS_CLIENTS: z.coerce.number().int().positive().default(5000),
   // The demo match simulator: on by default, off in tests (tests drive it by hand).
   SIMULATOR_ENABLED: z.stringbool().default(true),
   SIMULATOR_INTERVAL_MS: z.coerce.number().int().min(50).max(60_000).default(2500),

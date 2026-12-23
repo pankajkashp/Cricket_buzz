@@ -10,7 +10,6 @@ import { MatchId, Seq } from '../modules/matches/schemas';
 import type { Hub } from './hub';
 
 const MAX_PAYLOAD_BYTES = 4096; // clients only ever send {"type":"ping"}
-const MAX_CLIENTS = 5000; // protects the memory of a small free-tier instance
 
 /** Our own share of the sockets per address. High on purpose: a college or an office can sit behind one address. */
 const MAX_PER_IP = 300;
@@ -63,7 +62,7 @@ export function attachWebSocket(server: Server, hub: Hub, maxPerIp = MAX_PER_IP)
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== '/ws') return reject(socket, '404 Not Found');
     if (!originAllowed(req.headers.origin, req.headers.host)) return reject(socket, '403 Forbidden');
-    if (hub.clientCount >= MAX_CLIENTS) return reject(socket, '503 Service Unavailable');
+    if (hub.clientCount >= config.MAX_WS_CLIENTS) return reject(socket, '503 Service Unavailable');
 
     const query = WsQuery.safeParse(Object.fromEntries(url.searchParams));
     if (!query.success) return reject(socket, '400 Bad Request');
