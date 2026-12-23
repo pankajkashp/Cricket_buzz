@@ -221,3 +221,13 @@ Local production build with the real AI, questions and messages as fans write th
 When both AI providers are over their free limit, chat has only the word filter, so an insult without a listed word can pass.
 
 After these fixes: 365 server tests, 22 web unit tests and 66 browser tests passed.
+
+## Live link with accounts, 23 Dec
+
+Two test accounts, 19 checks, all correct:
+
+- Sign up and log in (200 to 510 ms); asking for the admin role at sign up gives a fan. The same email again 409, a wrong password 401.
+- A chat message reached the other fan 568 ms after sending, the AI check included. An insult got 422 and was not shown. Of 6 messages at once 5 passed and 1 got 429.
+- One prediction was accepted, a second one for the same over got 409, an unknown range 400. The over ended with 4 runs, so the pick 6-10 got 3 points, and the
+  leaderboard showed them. Only the owner got the private result.
+- `simulate` answers 401 without a login and 403 for a fan. Not run on the live link: `simulate` as admin.
