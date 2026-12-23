@@ -49,7 +49,9 @@ client            hub                       database        simulator
 Sending, not bowling. One ball is one transaction, however many fans there are, but one process must write it to every socket.
 - Measured on a laptop: 4900 fans on one process got each ball within 69 ms, about 13 µs per fan. By calculation 100,000 fans need about 1.3 s, more
   than our one second, and the free server is much slower than the laptop.
-- Second: a mass reconnect. If everybody loses the network together, everybody replays from Postgres together. The browsers wait a random time
+- On a small server the requests of the page give way before that: with 0.1 processor 100 active fans passed and 200 did not, while the balls were
+  still on time ([SCALING.md](SCALING.md)). All fans load the scorecard after an over, so one read is shared by all (`lib/sharedAnswer.ts`).
+- Then: a mass reconnect. If everybody loses the network together, everybody replays from Postgres together. The browsers wait a random time
   (`retryDelay`), and that only spreads the load.
 - Fix, in this order: about 20 to 25 servers behind a load balancer (Redis gives each server one copy of a ball, `realtime/bus.ts`), then the last few
   hundred balls in memory for replays, then the simulator in a process of its own.
@@ -212,6 +214,13 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
 - **How did you fix the library warnings without a new Prisma version?** `overrides` in `package.json` replaces two libraries inside the Prisma command
   line tool. The tests run the migrations with it.
 - **What would you do with one more week?** Balls in memory for replays, the simulator as its own process, a phone test for push, email verification.
+
+## Pipeline and capacity
+- **What happens to a push?** GitHub runs four jobs: tests, a search for secrets and unsafe libraries, a code scan, and the running app with contract, browser, load and
+  attack tests. Render deploys only when all are green (`autoDeployTrigger: checksPass`).
+- **How does the shared scorecard never show an old score?** `sharedAnswer` first asks for the number of the last ball. A new ball changes that number, so the
+  stored text no longer fits and is read again. Only requests that arrive while this small query runs share its result.
+- **Why no cache with a time, such as one second?** It would show an old score for up to a second, just after a wicket, when everybody looks.
 
 ## Lines to understand
 **1. The next `seq`** (`simulator/persist.ts`, `bowl`)

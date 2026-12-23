@@ -29,3 +29,26 @@ Status: **pass** = was right already, **fixed** = changed in this review, **acce
 | Outages | AI, Redis and Postgres each cut while the server runs | pass | `test/load/outage.ts`, results in `QUALITY.md` |
 
 300 sockets per address and not 20: a load test with 50 fans, a college or an office comes from one address.
+
+## Attack test, 23 December
+
+`test/attack/attack.test.ts` attacks a running production build from the outside: 21 of 21 attacks were held off, on a laptop and in the pipeline.
+After each one the server still answers.
+
+| Attack | What happens |
+|---|---|
+| Sign up as admin, change the role inside a token, SQL in the login | stays a fan, 401, 400 |
+| 15 password guesses | 10 are checked, 5 get 429 |
+| Ask for `.env`, `.git`, `package.json`, also with `..` in the path | nothing secret comes back |
+| Another website reads the API or opens a socket | the browser gets no permission, 403 |
+| 20 predictions for one over in the same moment | exactly 1 counts |
+| 20 chat messages in the same moment | 5 pass, 15 get 429 |
+| 2000 requests from one address | 1500 pass, 500 get 429, other fans notice nothing |
+| 301 sockets from one address, a flooding socket, a big message | refused or closed |
+| 500 half-finished requests that block connections (slowloris) | page and balls stay on time |
+| A 200 kB body, 9000 open brackets | 413, 400 |
+
+Every push also searches the whole git history for keys (gitleaks), checks the libraries (`npm audit`) and scans the code (CodeQL).
+
+Not covered: a real attack from thousands of addresses (DDoS). Our limits count per address. In front of the live site stands the network of the host.
+No outside expert has tested the app.

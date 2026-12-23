@@ -23,8 +23,8 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 | | Result |
 |---|---|
 | 50 fans on the live link, 45 s | 899 deliveries, 0 missing, 0 repeated, slowest 275 ms |
-| 4900 fans on one server (laptop) | 28,244 deliveries, 0 missing, slowest 69 ms |
-| Automated tests | 365 server, 22 web, 66 browser |
+| Fans who use the whole page at the same time | 100 on a server as small as the free plan, 8000 on a laptop ([details](docs/SCALING.md)) |
+| Automated tests | 367 server, 22 web, 66 browser, 13 contract, 21 attacks |
 | Lighthouse, live match page on a phone profile | 99 performance, 100 accessibility, 100 best practices, 100 SEO |
 
 How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
@@ -61,7 +61,7 @@ The ball is always sent first. Everything slower runs behind it and cannot delay
 ## Folders
 ```
 apps/server/src    cricket (rules) · simulator · realtime (WebSocket) · modules (auth, matches, predictions, chat, ask, summary, push) · ai
-apps/server/test   unit · integration · contract · load · live (checks with the real AI)
+apps/server/test   unit · integration · contract · attack · load · live (checks with the real AI)
 apps/web/src       pages · components · store · lib · sw.js (offline and alerts)
 docs               architecture, API, database, decisions, measured results, walkthrough
 ```
@@ -84,8 +84,12 @@ npm run dev                 # http://localhost:4000/api/matches
 
 `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` run the checks. The tests need a second database, `krikbuzz_test`.
 
+## Pipeline
+Every push runs the tests, a search for secrets and unsafe libraries, a code scan, and the running app with contract, browser, load and attack tests.
+Render deploys only when everything is green. [How it works](docs/DEPLOYMENT.md)
+
 ## Known limits
-- One free server: a restart closes all sockets; the browsers reconnect and replay. 4900 fans on one server were measured on a laptop, not on the free host.
+- One free server: a restart closes all sockets; the browsers reconnect and replay. The free plan is small: about 100 active fans, measured on a copy with the same limits.
 - The free AI quota is 100 requests a day per model. After that commentary and answers come from templates: right, but plainer.
 - An email address is not verified.
 - "Ask the match" takes each question on its own: "and his sixes?" gets the question which player is meant.
@@ -93,4 +97,4 @@ npm run dev                 # http://localhost:4000/api/matches
 
 ## Documentation
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
-[Measured quality](docs/QUALITY.md) · [Security review](docs/SECURITY_REVIEW.md) · [Deployment](docs/DEPLOYMENT.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Design](docs/DESIGN.md)
+[Measured quality](docs/QUALITY.md) · [Scaling](docs/SCALING.md) · [Security review](docs/SECURITY_REVIEW.md) · [Deployment](docs/DEPLOYMENT.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Design](docs/DESIGN.md)

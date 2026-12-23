@@ -20,7 +20,26 @@ Secrets are typed into the Render dashboard only. They are never committed.
    already taken by someone else.
 5. The service is healthy when `/api/health` there returns `{"status":"ok"}` and `/api/matches` shows "Krikbuzz Live — Demo League".
 
-Every push to `main` deploys again. The match continues from its stored snapshot.
+Every push to `main` first goes through the pipeline. The match continues from its stored snapshot after a deploy.
+
+```mermaid
+flowchart LR
+  push[Push to main] --> a[Types, lint, tests]
+  push --> b[Secrets, libraries]
+  push --> c[Code scan]
+  push --> d[Running app: contract, browser, load, attacks]
+  a & b & c & d --> ok{All green?}
+  ok -- yes --> live[Render deploys]
+  ok -- no --> old[The old version stays live]
+```
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | every push | the four jobs above |
+| `capacity.yml` | when the load test changes, every Monday, by hand | how many fans fit on one server |
+| `live.yml` | every day at 9 AM in India, by hand | the contract on the live site, reading only |
+
+The jobs may only read the code, and every action is pinned to a commit.
 
 ## 3. Keep it awake
 A free service sleeps after 15 minutes without inbound traffic. On cron-job.org, call

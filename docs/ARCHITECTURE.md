@@ -79,6 +79,7 @@ Commentary (`ai/commentary.ts`) and the innings summary (`modules/summary/`) fol
 |---|---|---|
 | Whole game snapshot stored with every ball | Rebuilding the game from all balls | The row is rewritten every 2.5 s |
 | Lock in Postgres decides who bowls | Leader lock in Redis | Every server makes one small transaction per ball |
+| One database read of the scorecard per ball, shared by all fans | One read per request | A small query for the last `seq` on every request |
 | Replay from the database | Balls kept in memory | A mass reconnect loads Postgres |
 | JWT in `localStorage` | Cookie session | An injected script could read it; the CSP allows only our own scripts |
 | One free service for all | Separate web, API and workers | They share one small CPU |
