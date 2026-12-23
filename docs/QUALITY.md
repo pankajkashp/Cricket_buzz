@@ -205,3 +205,19 @@ fans one process would need about 1.3 s per ball, more than the one second we pr
 Live link, from India: 50 fans for 45 s, 899 deliveries, 0 missing, 0 repeated, p50 37 ms, p95 272 ms, max 275 ms.
 Live link, 721 consecutive gaps between balls in 30 minutes with 2 deploys: median 2500 ms, 99 % within 2540 ms, longest 2837 ms, none over 3 s.
 Live commentary of 200 balls: 50 lines by the AI, 149 from the template, 1 not written yet.
+
+## Tried like a real fan, 23 Dec
+
+Local production build with the real AI, questions and messages as fans write them (Hinglish, Hindi, typos, tricks).
+
+| What | Found | Now |
+|---|---|---|
+| Ask, 25 questions | "first innings ka score" gave the running innings. Last ball, last wicket, dot balls, overs left and "hello" had no proper answer | fixed, each one asked again |
+| Chat, 30 messages | 4 judged wrong: two harmless cricket lines blocked, one insult and one call against a religion let through | fixed; the cases are in `test/live/moderation-eval.ts`, 16 of 16 correct |
+| Chat, 7 messages at once | 5 accepted, 2 answered 429 | |
+| Commentary, 16 kinds of balls | 14 lines accepted; 2 refused by the check and replaced by the template | |
+| Voice on a phone | listening could end without a question and without a message | the question is always sent or the reason is shown; not yet confirmed on a phone |
+
+When both AI providers are over their free limit, chat has only the word filter, so an insult without a listed word can pass.
+
+After these fixes: 365 server tests, 22 web unit tests and 66 browser tests passed.

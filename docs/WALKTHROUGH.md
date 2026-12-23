@@ -196,6 +196,9 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   the known push services, without a port. A fan can only remove their own subscription, and has at most 5.
 - **Does our server hear the fan?** No. The browser turns speech into text (Chrome does that on Google's servers) and only the text goes to
   `/ask`, like a typed question. Firefox has no speech recognition, so the microphone is not shown there.
+- **Why does the voice code have its own timer?** Phones do not follow the standard closely: some never mark a sentence as final, some mark every word
+  as final, some never say that they stopped. So `useVoice` (`apps/web/src/lib/voice.ts`) sends the question once, when listening ends, and two seconds
+  without a new word end it. If nothing was heard or the phone stopped the microphone, the fan reads why and what to do instead.
 - **Why does `/balls` stream?** The contract says every ball after `seq`. Two days of balls are about 40 MB, so the answer is read and sent 1000
   balls at a time, and the server never holds more than that per request.
 

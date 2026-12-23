@@ -11,6 +11,24 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 |---|---|
 | ![The live match on a laptop](docs/images/laptop.png) | ![The live match on a phone](docs/images/phone.png) |
 
+## What a fan can do
+- **Watch:** score, over by over chips, full scorecard and a feed with a line of commentary for every ball. No login needed.
+- **Predict:** pick the runs of the next over before it starts. 10 points for the right range, 3 for the one next to it, live leaderboard.
+- **Chat:** with every fan of the match. A word filter and an AI keep abuse out, in English, Hindi and Hinglish.
+- **Ask the match:** type or speak a question such as "who is the top scorer?", "last wicket kaise gira?" or "kitne over bache hai?".
+  The numbers come from our database, never from the AI. What the data cannot answer is refused.
+- **Install it:** the app opens from the home screen, shows the last score without internet and can alert on wickets.
+
+## Measured
+| | Result |
+|---|---|
+| 50 fans on the live link, 45 s | 899 deliveries, 0 missing, 0 repeated, slowest 275 ms |
+| 4900 fans on one server (laptop) | 28,244 deliveries, 0 missing, slowest 69 ms |
+| Automated tests | 365 server, 22 web, 66 browser |
+| Lighthouse, live match page on a phone profile | 99 performance, 100 accessibility, 100 best practices, 100 SEO |
+
+How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
+
 ## Requirements → code → tests
 Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 
@@ -27,9 +45,7 @@ Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 | G2 | Innings summary with 3 highlights | done | `modules/summary/` | `unit/summary`, `integration/summary` |
 | Bonus | Installable, last score offline | done | [sw.js](apps/web/src/sw.js) | [offline](apps/web/e2e/offline.spec.ts) |
 | Bonus | Wicket alerts | done, received in desktop Chrome, not tried on a phone | `modules/push/` | `integration/push` |
-| Bonus | Voice questions, English and Hindi | done | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
-
-Measured results, including the 50-client load test: [docs/QUALITY.md](docs/QUALITY.md).
+| Bonus | Voice questions, English and Hindi | done, tested with a replaced microphone | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
 
 ## How it works
 ```
@@ -41,6 +57,14 @@ event bus ──▶ WebSocket hub ──▶ every fan    (Redis links several in
     └─ in the background: score predictions, update the leaderboard, write commentary, delete old balls
 ```
 The ball is always sent first. Everything slower runs behind it and cannot delay the feed.
+
+## Folders
+```
+apps/server/src    cricket (rules) · simulator · realtime (WebSocket) · modules (auth, matches, predictions, chat, ask, summary, push) · ai
+apps/server/test   unit · integration · contract · load · live (checks with the real AI)
+apps/web/src       pages · components · store · lib · sw.js (offline and alerts)
+docs               architecture, API, database, decisions, measured results, walkthrough
+```
 
 ## Stack
 Node, TypeScript, Express 5, `ws`, Prisma with Postgres, Redis (optional), Zod. React 19, Vite, Tailwind, Zustand, TanStack Query. Groq with Gemini as
@@ -64,7 +88,8 @@ npm run dev                 # http://localhost:4000/api/matches
 - One free server: a restart closes all sockets; the browsers reconnect and replay. 4900 fans on one server were measured on a laptop, not on the free host.
 - The free AI quota is 100 requests a day per model. After that commentary and answers come from templates: right, but plainer.
 - An email address is not verified.
-- Speech recognition and push depend on the browser. On an iPhone push needs the installed app.
+- "Ask the match" takes each question on its own: "and his sixes?" gets the question which player is meant.
+- Speech recognition and push depend on the browser. On an iPhone push needs the installed app, and voice may not work inside it.
 
 ## Documentation
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
