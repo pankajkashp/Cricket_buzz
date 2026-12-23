@@ -1,0 +1,26 @@
+# Once a day, 9 AM in India: does the live site still keep the contract? It only reads and creates no accounts.
+# GitHub sends an email when it fails.
+name: Live site
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - name: Wake the free server
+        run: curl --retry 10 --retry-delay 10 --retry-all-errors -sf https://krikbuzz-live-wdc8.onrender.com/api/health
+      - run: npm run test:contract -w apps/server -- -t reading
+        env:
+          TARGET_URL: https://krikbuzz-live-wdc8.onrender.com

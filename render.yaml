@@ -13,7 +13,7 @@ services:
     buildCommand: npm ci --include=dev && npm run db:generate -w apps/server && npm run build && npm run db:deploy -w apps/server && npm run db:seed -w apps/server
     startCommand: node apps/server/dist/src/index.js
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass # only after every job in .github/workflows/ci.yml is green
     envVars:
       - key: NODE_ENV
         value: production
