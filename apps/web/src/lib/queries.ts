@@ -73,7 +73,10 @@ export function handleSocketMessage(queries: QueryClient, matchId: string, msg: 
   }
   if (msg.type === 'innings_summary') void queries.invalidateQueries({ queryKey: keys.summaries(matchId) });
   if (msg.type === 'prediction_scored') {
-    void queries.invalidateQueries({ queryKey: keys.predictions(matchId) });
-    void queries.invalidateQueries({ queryKey: keys.leaderboard(matchId) });
+    // All results of an over arrive together. A random second keeps the fans from asking together too.
+    setTimeout(() => {
+      void queries.invalidateQueries({ queryKey: keys.predictions(matchId) });
+      void queries.invalidateQueries({ queryKey: keys.leaderboard(matchId) });
+    }, Math.random() * 1000);
   }
 }
