@@ -3,12 +3,17 @@ import { pipeline } from 'node:stream/promises';
 import { Router } from 'express';
 import { notFound } from '../../lib/errors';
 import { logger } from '../../lib/logger';
+import { sharedAnswer } from '../../lib/sharedAnswer';
 import { prisma } from '../../lib/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { getSummaries } from '../summary/service';
 import type { SimulatorLoop } from '../../simulator/loop';
 import { BallsQuery, CommentaryQuery, MatchParams, SimulateBody } from './schemas';
-import { getBallsSince, getCommentarySince, getMatch, getMatchOr404, getMatchState, getOvers, listMatches, streamBallsSince } from './service';
+import { getBallsSince, getCommentarySince, getMatch, getMatchOr404, getMatchState, getOvers, listMatches, matchVersion, streamBallsSince } from './service';
+
+/** The two answers that every open page loads again after an over. */
+const stateText = sharedAnswer(matchVersion, getMatchState);
+const oversText = sharedAnswer(matchVersion, async (id) => ({ overs: await getOvers(id) }));
 
 export function matchesRouter(simulator: SimulatorLoop) {
   const router = Router();
@@ -24,7 +29,7 @@ export function matchesRouter(simulator: SimulatorLoop) {
 
   router.get('/:id/state', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
-    res.json(await getMatchState(id));
+    res.type('json').send(await stateText(id));
   });
 
   router.get('/:id/balls', async (req, res) => {
@@ -42,7 +47,7 @@ export function matchesRouter(simulator: SimulatorLoop) {
 
   router.get('/:id/overs', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
-    res.json({ overs: await getOvers(id) });
+    res.type('json').send(await oversText(id));
   });
 
   router.get('/:id/summaries', async (req, res) => {

@@ -17,6 +17,13 @@ export async function getMatchOr404(id: string) {
   return match;
 }
 
+/** Changes with every ball, every new game, and when the match is paused or resumed. */
+export async function matchVersion(id: string): Promise<string> {
+  const match = await prisma.match.findUnique({ where: { id }, select: { lastSeq: true, status: true, currentGameId: true } });
+  if (!match) throw notFound(`Match ${id} not found`);
+  return `${match.currentGameId} ${match.lastSeq} ${match.status}`;
+}
+
 /** A small live score line, or null before the first game exists. */
 function scoreLine(state: GameState | null) {
   if (!state) return null;
