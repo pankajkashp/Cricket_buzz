@@ -53,14 +53,16 @@ jobs:
       - run: npm run db:deploy -w apps/server && npm run db:seed -w apps/server
       - name: Start the server inside the limits
         run: |
-          sudo --preserve-env systemd-run --scope --unit=krikbuzz ${{ matrix.limits }} prlimit --nofile=65536:65536 "$(which node)" apps/server/dist/src/index.js > server.log 2>&1 &
+          env | grep -E '^(DATABASE_URL|ADMIN_|LOG_LEVEL|MAX_WS_CLIENTS|JWT_SECRET)' > server.env
+          sudo systemd-run --unit=krikbuzz ${{ matrix.limits }} -p LimitNOFILE=65536 -p EnvironmentFile="$PWD/server.env" \
+            "$(which node)" "$PWD/apps/server/dist/src/index.js"
           curl --retry 60 --retry-delay 2 --retry-connrefused -sf http://localhost:4000/api/health
       - name: Add fans until it is too much
         run: |
           ulimit -n 65536
           echo "## ${{ matrix.size }}" >> "$GITHUB_STEP_SUMMARY"
-          npx tsx test/load/capacity.ts --steps ${{ matrix.steps }} --joins-per-second ${{ matrix.joins }} --hold 40 --pid "$(pgrep -f '^[^ ]*node apps/server/dist/src/index.js' | tail -1)"
+          npx tsx test/load/capacity.ts --steps ${{ matrix.steps }} --joins-per-second ${{ matrix.joins }} --hold 40 --pid "$(systemctl show --property MainPID --value krikbuzz)"
         working-directory: apps/server
       - name: Server log
         if: failure()
-        run: echo "::error::$(tail -n 5 server.log | tr '\n' ' ')"
+        run: echo "::error::$(sudo journalctl -u krikbuzz -n 8 -o cat | tr '\n' ' ')"
