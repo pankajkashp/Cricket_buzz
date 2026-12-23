@@ -20,7 +20,7 @@ const PHASE_WEIGHTS: Record<'powerplay' | 'middle' | 'death', Record<Key, number
 
 const NO_BALL_RUNS = { zero: 0, one: 1, two: 2, four: 4, six: 6 } as const;
 
-export function phaseOf(over: number): 'powerplay' | 'middle' | 'death' {
+function phaseOf(over: number): 'powerplay' | 'middle' | 'death' {
   if (over <= 5) return 'powerplay';
   if (over <= 14) return 'middle';
   return 'death';

@@ -6,7 +6,7 @@ export type TokenClaims = { sub: string; role: Role };
 
 const ISSUER = 'krikbuzz';
 const ALGORITHM = 'HS256';
-export const TOKEN_TTL_SECONDS = 24 * 60 * 60;
+const TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 export function signToken(claims: TokenClaims): string {
   return jwt.sign({ role: claims.role }, config.JWT_SECRET, {

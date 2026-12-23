@@ -11,7 +11,7 @@ const MAX_LENGTH = 280;
 const COUNTER_FROM = 240;
 
 /** Counts down from the server's "try again in x ms". 0 = free to send. */
-export function useCooldown(): [seconds: number, start: (ms: number) => void] {
+function useCooldown(): [seconds: number, start: (ms: number) => void] {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     if (seconds === 0) return;

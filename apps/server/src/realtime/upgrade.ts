@@ -28,7 +28,7 @@ function reject(socket: Duplex, status: string): void {
  * No Origin = not a browser (graders' scripts, curl): allowed, because the feed is public and
  * such a client could fake the header anyway.
  */
-export function originAllowed(origin: string | undefined, host: string | undefined): boolean {
+function originAllowed(origin: string | undefined, host: string | undefined): boolean {
   if (!origin) return true;
   if (config.CORS_ORIGINS.includes(origin)) return true;
   try {
@@ -39,7 +39,7 @@ export function originAllowed(origin: string | undefined, host: string | undefin
 }
 
 /** The client's address, counted like Express does with `trust proxy = 3`: 3 proxies from the right (see app.ts). */
-export function clientIp(forwardedFor: string | undefined, remote: string | undefined): string {
+function clientIp(forwardedFor: string | undefined, remote: string | undefined): string {
   const chain = [...(forwardedFor?.split(',').map((ip) => ip.trim()) ?? []), remote ?? ''];
   return chain.at(-4) ?? chain[0]!;
 }

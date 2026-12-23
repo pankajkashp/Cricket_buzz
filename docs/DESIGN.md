@@ -73,7 +73,7 @@ The strip header shows the bowler and the over's running total; the feed shows a
 ### Themes
 - Default **Auto** follows `prefers-color-scheme`; a 3-way control (Auto · Day · Night) overrides it and is saved in `localStorage` (`kb-theme`).
 - An inline script in `index.html` sets `data-theme` on `<html>` **before first paint** (no flash). `color-scheme` is set per theme. Two `<meta name="theme-color">` tags with `media` queries, updated on override.
-- Reference implementation of both themes: `docs/design-preview.html`.
+- Both themes in code: `apps/web/src/styles/`.
 
 ---
 

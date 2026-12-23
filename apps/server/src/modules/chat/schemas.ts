@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const MAX_MESSAGE_LENGTH = 280;
+const MAX_MESSAGE_LENGTH = 280;
 
 export const ChatBody = z.object({
   text: z

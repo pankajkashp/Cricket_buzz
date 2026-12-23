@@ -5,14 +5,14 @@ import type { BatterCard, BowlerCard, Delivery, GameState, InningsState, PlayerR
 export const BALLS_PER_OVER = 6;
 export const OVERS_PER_INNINGS = 20;
 export const MAX_LEGAL_BALLS = BALLS_PER_OVER * OVERS_PER_INNINGS;
-export const MAX_OVERS_PER_BOWLER = 4;
+const MAX_OVERS_PER_BOWLER = 4;
 export const WICKETS_PER_INNINGS = 10;
 
 const emptyBatter = (): BatterCard => ({ runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: null });
 const emptyBowler = (): BowlerCard => ({ legalBalls: 0, runs: 0, wickets: 0, maidens: 0 });
 const byBattingOrder = (team: TeamRef): PlayerRef[] => [...team.players].sort((a, b) => a.battingOrder - b.battingOrder);
 
-export function teamOf(state: GameState, teamId: string): TeamRef {
+function teamOf(state: GameState, teamId: string): TeamRef {
   const team = state.teams.find((t) => t.id === teamId);
   if (!team) throw new Error(`unknown team ${teamId}`);
   return team;

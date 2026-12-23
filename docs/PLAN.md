@@ -30,7 +30,7 @@ Section 12 has draft answers.
 ---
 
 ## 2. Final stack
-See `CLAUDE.md`. Key reasons, for the walkthrough:
+The list is in the [README](../README.md#stack). Key reasons, for the walkthrough:
 - **Postgres + Prisma.** Ball order (`UNIQUE(matchId, seq)`), one-prediction-per-over (`UNIQUE(userId, gameId, innings, over)`) and "save ball + update score atomically" are all relational guarantees. Postgres gives them natively.
 - **Native `ws` over Socket.IO.** The contract is a plain WebSocket URL, and graders will connect with a plain client. Socket.IO needs its own client protocol, so a plain client could not talk to it.
 - **Redis.** Used for pub/sub (G1), and the shared sliding-window chat limiter. The simulator needs no leader lock: the database lock decides who bowls (see WALKTHROUGH.md).
@@ -101,7 +101,6 @@ Why keep a `Game.state` JSON snapshot: restart recovery. On boot, load the curre
 
 ```
 krikbuzz-live/
-├─ CLAUDE.md
 ├─ package.json                # npm workspaces
 ├─ .env.example
 ├─ docs/                       # PLAN, DESIGN, SECURITY, API, ARCHITECTURE, WALKTHROUGH
@@ -318,7 +317,7 @@ Budget is zero. Everything below is a free tier, and the speed choices are liste
 
 ## 13. Roadmap (phase → day)
 
-| Day | Date | Phases (prompts/) | Push checkpoint |
+| Day | Date | Phases | Push checkpoint |
 |---|---|---|---|
 | 1 | Mon 21 | 00 setup, 01 foundation (scaffold, DB, auth) | after each phase |
 | 2 | Tue 22 | 02 cricket engine + simulator, 03 realtime WS + replay + load test, **03b first Render deploy** | live link up by night |
@@ -333,7 +332,7 @@ If you fall behind: drop bonus voice → push → G2 → G1, in that order. Neve
 ---
 
 ## 14. Accounts, software, keys
-- Node 20+, Git, Docker Desktop (local Postgres + Redis via `docker compose`), VS Code, Claude Code
+- Node 20+, Git, Docker Desktop (local Postgres + Redis via `docker compose`), VS Code
 - GitHub repo
 - Render, Supabase, Redis Cloud, cron-job.org and Vercel accounts (all free); Groq and Gemini free API keys
 - Groq API key (console.groq.com). Check your model limits in the console. A paid tier is recommended for the always-on commentary.

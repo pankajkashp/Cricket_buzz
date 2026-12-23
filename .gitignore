@@ -5,7 +5,6 @@ node_modules/
 !.env.example
 dist/
 coverage/
-.claude/skills/
 
 # Playwright
 test-results/

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 const line = { fill: 'none', stroke: 'var(--muted)', strokeWidth: 1.5, strokeLinecap: 'round' as const };
 
-export function StumpsArt() {
+function StumpsArt() {
   return (
     <svg viewBox="0 0 96 72" width="96" height="72" aria-hidden>
       <path {...line} d="M36 16v48M48 16v48M60 16v48M35 12h12M49 12h12M16 64h64" />
