@@ -1,7 +1,8 @@
 /**
  * How many fans can one server hold at the same time? Unlike ws-load.ts, every fan here does what the web app does:
  * loads the scorecard, the last balls, the overs and the commentary, opens the socket, and loads the scorecard again
- * after an over, a wicket, an extra or a new innings (useMatchFeed.ts). Some fans are logged in: they predict and chat.
+ * after an over, a wicket, an extra or a new innings (useMatchFeed.ts). One fan in four has the charts open. Some fans
+ * are logged in: they predict during every over, load their result and rank after it, and chat.
  *
  *   npx tsx test/load/capacity.ts --steps 100,500,1000 [--hold 25] [--fans-with-login 20] [--url http://localhost:4000] [--pid 123]
  *
@@ -29,7 +30,7 @@ const { values } = parseArgs({
 const base = new URL(values.url);
 if (!['localhost', '127.0.0.1'].includes(base.hostname)) throw new Error('This test is for a server on this machine only');
 
-type Fan = { ip: string; token?: string; seqs: number[]; since: number; ws?: WebSocket; live: boolean; resync?: NodeJS.Timeout };
+type Fan = { ip: string; token?: string; seqs: number[]; since: number; ws?: WebSocket; live: boolean; charts: boolean; open?: { innings: number; over: number }; resync?: NodeJS.Timeout };
 type Message = { type: string; seq: number; ts: string; batRuns: number; extra: unknown; wicket: unknown; events: { overEnd: boolean; inningsEnd: boolean } };
 
 // The host's proxy talks to our server over a pool of connections too, not over one per fan.
@@ -95,22 +96,27 @@ function onMessage(fan: Fan, raw: string): void {
     fan.live = true;
     void call(fan, `/matches/demo/commentary?since=${Math.max(0, fan.since - 130)}`);
   }
+  if (msg.type === 'prediction_scored') {
+    setTimeout(() => {
+      void call(fan, '/matches/demo/predictions/me?scope=all');
+      void call(fan, '/matches/demo/leaderboard');
+    }, Math.random() * 1000);
+  }
   if (msg.type !== 'ball') return;
   fan.seqs.push(msg.seq);
   if (measuring && fan.live) ballMs.push(now - Date.parse(msg.ts));
   const { overEnd, inningsEnd } = msg.events;
   if (overEnd || inningsEnd || msg.extra || msg.wicket) {
     clearTimeout(fan.resync);
-    fan.resync = setTimeout(() => void call(fan, '/matches/demo/state'), 100 + Math.random() * 500);
+    fan.resync = setTimeout(() => void call(fan, '/matches/demo/state').then(({ json }) => (fan.open = json?.game?.predictionWindow)), 100 + Math.random() * 500);
   }
-  if (overEnd || inningsEnd) void call(fan, '/matches/demo/overs');
-  if (overEnd && fan.token) void predict(fan);
+  if ((overEnd || inningsEnd) && fan.charts) void call(fan, '/matches/demo/overs');
+  if (overEnd && fan.token) setTimeout(() => void predict(fan), 1000 + Math.random() * 10_000);
 }
 
 /** A closed window (409) is a normal answer: the next over may start at any moment. */
 async function predict(fan: Fan): Promise<void> {
-  const { json } = await call(fan, '/matches/demo/predictions/window');
-  if (json?.window) await call(fan, '/matches/demo/predictions', { innings: json.window.innings, over: json.window.over, bucket: '6-10' });
+  if (fan.open) await call(fan, '/matches/demo/predictions', { innings: fan.open.innings, over: fan.open.over, bucket: '6-10' });
 }
 
 const percentile = (list: number[], p: number) => list.sort((a, b) => a - b)[Math.max(0, Math.ceil(list.length * p) - 1)] ?? NaN;
@@ -133,7 +139,7 @@ async function main() {
     failures = new Map();
     while (fans.length < target) {
       const i = fans.length;
-      const fan: Fan = { ip: `10.${1 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}`, seqs: [], since: 0, live: false };
+      const fan: Fan = { ip: `10.${1 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}`, seqs: [], since: 0, live: false, charts: i % 4 === 0 };
       fans.push(fan);
       if (i < withLogin) {
         const email = `load-${Date.now()}-${i}@example.com`;
