@@ -103,6 +103,22 @@ describe('queries agree with the raw balls', () => {
     expect(query('MATCH_RESULT').text).toContain('no result yet');
   });
 
+  it('last ball, last wicket, dot balls, overs left, and the score of a named innings', () => {
+    const [first, second] = [1, 2].map((n) => balls.filter((b) => b.innings === n)) as [Ball[], Ball[]];
+    const last = balls.at(-1)!;
+    expect(query('LAST_BALL')).toMatchObject({ evidence: [last.seq] });
+    expect(query('LAST_BALL').text).toContain(nameOf.get(last.bowlerId)!);
+    const out = first.filter((b) => b.isWicket).at(-1)!;
+    expect(query('LAST_WICKET', { innings: 1 })).toMatchObject({
+      evidence: [out.seq], facts: { player: nameOf.get(out.dismissedId!), score: `${out.scoreRuns}/${out.scoreWickets}` },
+    });
+    expect(query('DOT_BALLS').facts.dotBalls).toBe(second.filter((b) => b.totalRuns === 0).length);
+    expect(query('OVERS_LEFT').facts).toEqual({ oversLeft: '11.4', ballsLeft: 70 });
+    const end = first.at(-1)!;
+    expect(query('CURRENT_SCORE', { innings: 1 }).facts.score).toBe(`${end.scoreRuns}/${end.scoreWickets}`);
+    expect(query('RUN_RATE', { innings: 1 }).facts.runRate).toBeCloseTo((end.scoreRuns * 6) / end.scoreLegalBalls, 2);
+  });
+
   it('strike rate, economy and partnership answer with a name of this game', () => {
     for (const intent of ['HIGHEST_STRIKE_RATE', 'BEST_ECONOMY', 'CURRENT_PARTNERSHIP'] as const) {
       expect([...nameOf.values()].some((name) => query(intent).text.includes(name)), intent).toBe(true);

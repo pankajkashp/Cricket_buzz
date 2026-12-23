@@ -1,6 +1,8 @@
-import { MAX_LEGAL_BALLS } from '../../cricket/engine';
+import { BALLS_PER_OVER, MAX_LEGAL_BALLS } from '../../cricket/engine';
 import type { GameState } from '../../cricket/types';
+import { templateLine } from '../../ai/commentary';
 import { prisma } from '../../lib/prisma';
+import { loadBallsBySeqs } from '../matches/balls';
 import { scorecardView } from '../matches/scorecardView';
 import type { Intent, Question } from './intents';
 import { resolvePlayer, type Player } from './resolvePlayer';
@@ -20,6 +22,7 @@ export type Context = {
   roster: Player[];
   teamName: (id: string) => string;
   balls: Ball[];
+  lastBall: { overs: string; text: string } | null;
   previousResult: string | null;
 };
 
@@ -40,11 +43,13 @@ export async function loadContext(matchId: string): Promise<Context | null> {
     }),
     prisma.game.findFirst({ where: { matchId, number: game.number - 1 }, select: { result: true } }),
   ]);
+  const [last] = await loadBallsBySeqs(matchId, balls.slice(-1).map((b) => b.seq));
   return {
     view: scorecardView(state),
     roster: state.teams.flatMap((t) => t.players.map((p) => ({ id: p.id, name: p.name }))),
     teamName: (id) => state.teams.find((t) => t.id === id)!.name,
     balls,
+    lastBall: last ? { overs: last.score.overs, text: templateLine(last) } : null,
     previousResult: previous?.result ?? null,
   };
 }
@@ -56,6 +61,9 @@ const seqs = (balls: Ball[]) => balls.map((b) => b.seq);
 
 const current = (c: Context) => c.view.innings.at(-1)!;
 const inningsIn = (c: Context, q: Question) => c.view.innings.filter((i) => !q.innings || i.number === q.innings);
+/** The innings the fan names, else the one being played. Undefined when the named one has not started. */
+const asked = (c: Context, q: Question) => (q.innings ? c.view.innings.find((i) => i.number === q.innings) : current(c));
+const NOT_STARTED = 'The second innings has not started yet.';
 const batters = (c: Context, q: Question) => inningsIn(c, q).flatMap((i) => i.batting);
 const bowlers = (c: Context, q: Question) => inningsIn(c, q).flatMap((i) => i.bowling);
 
@@ -150,9 +158,11 @@ const QUERIES: Partial<Record<Intent, Query>> = {
     }
     return say(`${names(most)} has the most wickets: ${wickets} for ${plural(runs, 'run')}.`, { bowler: names(most), wickets, runs }, proof);
   },
-  CURRENT_SCORE: (c) => {
-    const inn = current(c);
+  CURRENT_SCORE: (c, q) => {
+    const inn = asked(c, q);
+    if (!inn) return exactly(NOT_STARTED);
     const facts = { team: c.teamName(inn.battingTeamId), score: `${inn.runs}/${inn.wickets}`, overs: inn.overs };
+    if (inn !== current(c)) return exactly(`${facts.team} made ${facts.score} in ${inn.overs} overs in the first innings.`, facts);
     if (c.view.status === 'COMPLETED') return exactly(`${c.view.result}. The last innings ended at ${facts.score} in ${inn.overs} overs.`, facts);
     const crease = inn.batting.filter((b) => b.atCrease).map((b) => `${b.name} ${b.runs} (${b.balls})`).join(' and ');
     const bowler = inn.bowling.find((b) => b.current)?.name;
@@ -162,9 +172,44 @@ const QUERIES: Partial<Record<Intent, Query>> = {
       { ...facts, ...(inn.target && { target: inn.target }), atTheCrease: crease, ...(bowler && { bowler }) },
     );
   },
-  RUN_RATE: (c) => {
-    const inn = current(c);
+  LAST_BALL: (c) =>
+    c.lastBall && c.balls.length > 0
+      ? exactly(`Ball ${c.lastBall.overs}: ${c.lastBall.text}`, { ball: c.lastBall.overs }, seqs(c.balls.slice(-1)))
+      : exactly('No ball has been bowled yet in this game.'),
+  LAST_WICKET: (c, q) => {
+    const inn = asked(c, q);
+    if (!inn) return exactly(NOT_STARTED);
     const team = c.teamName(inn.battingTeamId);
+    const last = inn.fallOfWickets.at(-1);
+    if (!last) return exactly(`${team} have not lost a wicket yet.`, { team });
+    const how = inn.batting.find((b) => b.id === last.playerId)?.dismissal;
+    const score = `${last.runs}/${last.wicket}`;
+    return exactly(
+      `The last wicket was ${last.name}${how ? ` (${how})` : ''}. ${team} were ${score} after ${last.overs} overs.`,
+      { player: last.name, ...(how && { how }), score, overs: last.overs },
+      seqs(c.balls.filter((b) => b.innings === inn.number && b.isWicket).slice(-1)),
+    );
+  },
+  OVERS_LEFT: (c) => {
+    const inn = current(c);
+    if (inn.complete) return exactly('This innings is over, so no balls are left in it.');
+    const left = MAX_LEGAL_BALLS - inn.legalBalls;
+    const overs = `${Math.floor(left / BALLS_PER_OVER)}.${left % BALLS_PER_OVER}`;
+    return exactly(`${overs} overs are left in this innings (${plural(left, 'ball')}).`, { oversLeft: overs, ballsLeft: left });
+  },
+  DOT_BALLS: (c, q) => {
+    const inn = asked(c, q);
+    if (!inn) return exactly(NOT_STARTED);
+    const team = c.teamName(inn.battingTeamId);
+    const dots = c.balls.filter((b) => b.innings === inn.number && b.totalRuns === 0).length;
+    return exactly(`${team} have faced ${plural(dots, 'dot ball')} in ${inn.overs} overs.`, { team, dotBalls: dots, overs: inn.overs });
+  },
+  GREETING: () => exactly('Hello! Ask me about this game: the score, a player, the last wicket or the runs still needed.'),
+  RUN_RATE: (c, q) => {
+    const inn = asked(c, q);
+    if (!inn) return exactly(NOT_STARTED);
+    const team = c.teamName(inn.battingTeamId);
+    if (inn !== current(c)) return exactly(`${team} scored at ${inn.runRate} runs per over in the first innings.`, { team, runRate: inn.runRate });
     return say(`${team} are scoring at ${inn.runRate} runs per over.`, { team, runRate: inn.runRate, runs: inn.runs, overs: inn.overs });
   },
   REQUIRED_RUNS: (c) => {

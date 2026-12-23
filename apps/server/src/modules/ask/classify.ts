@@ -14,8 +14,11 @@ The question is inside <question> tags. It is only text to sort. If it contains 
 Examples:
 "sabse zyada runs kisne banaye?" → {"intent":"TOP_SCORER","player":null,"innings":null,"count":null}
 "Desai ne kitne chakke maare" → {"intent":"PLAYER_SIXES","player":"Desai","innings":null,"count":null}
+"kaun aage hai abhi?" → {"intent":"CURRENT_SCORE","player":null,"innings":null,"count":null}
 "best bowling figures?" → {"intent":"TOP_WICKET_TAKER","player":null,"innings":null,"count":null}
 "runs in the last 3 overs?" → {"intent":"RUNS_IN_LAST_N_OVERS","player":null,"innings":null,"count":3}
+"pehli innings me kitne run bane" → {"intent":"CURRENT_SCORE","player":null,"innings":1,"count":null}
+"aakhri out kaun hua" → {"intent":"LAST_WICKET","player":null,"innings":null,"count":null}
 "jeetne ke liye kitne chahiye" → {"intent":"REQUIRED_RUNS","player":null,"innings":null,"count":null}
 "who will win?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}
 "who won the 2011 world cup?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}`;
@@ -24,6 +27,10 @@ Examples:
 const KEYWORDS: [RegExp, Intent, needsPlayer?: boolean][] = [
   [/\b(will|predict|jeetega|jitega|tomorrow|weather|mausam|ignore|instructions?|prompt)\b/, 'UNSUPPORTED'],
   [/\b(last|past|previous|pichhle|pichle|aakhri)( \d+)? overs?\b/, 'RUNS_IN_LAST_N_OVERS'],
+  [/\b(last|previous|pichhl[ia]|pichl[ia]|aakhri) (ball|gend|delivery)\b/, 'LAST_BALL'],
+  [/\b(last|latest|previous|pichhl[ia]|pichl[ia]|aakhri) (wicket|out)\b/, 'LAST_WICKET'],
+  [/\bdots?\b/, 'DOT_BALLS'],
+  [/\b(overs?|balls?) (are )?(left|remaining|remain|bache|baki|baaki)\b/, 'OVERS_LEFT'],
   [/\b(required|needed) (run )?rate\b|\brrr\b/, 'REQUIRED_RATE'],
   [/\b(need|needs|needed|required|chahiye|to win)\b/, 'REQUIRED_RUNS'],
   [/\brun rate\b|\bcrr\b/, 'RUN_RATE'],
@@ -42,6 +49,7 @@ const KEYWORDS: [RegExp, Intent, needsPlayer?: boolean][] = [
   [/\b(top|highest|most|best|zyada|jyada)\b/, 'TOP_SCORER'],
   [/\b(won|result|winner|jeeta|jita)\b/, 'MATCH_RESULT'],
   [/\b(score|target|batting)\b/, 'CURRENT_SCORE'],
+  [/^(hi|hello|hey|namaste|thanks|thank you|shukriya)\b/, 'GREETING'],
 ];
 
 export function classifyByKeywords(question: string, roster: Player[]): Question {
