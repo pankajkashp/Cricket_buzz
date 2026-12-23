@@ -89,7 +89,8 @@ export function MatchPage() {
         id="main"
         className="mx-auto grid max-w-[1280px] grid-cols-[300px_minmax(0,1fr)_280px] items-start gap-6 px-6 pb-12 xl:grid-cols-[340px_minmax(0,1fr)_320px]"
       >
-        <div className="column-scroll grid gap-4">
+        {/* tabIndex: the column scrolls, and after a game it has no button that would let the keyboard in. */}
+        <div className="column-scroll grid gap-4" tabIndex={0} role="region" aria-label="Score and prediction">
           {score}
           {status}
           {panel('predict')}

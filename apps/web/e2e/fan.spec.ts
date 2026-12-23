@@ -65,7 +65,7 @@ test('a question that fails says so and can be asked again', async ({ page }) =>
   await page.getByRole('button', { name: 'Who is the top scorer?' }).click();
   await expect(page.getByText('No connection to the server')).toBeVisible();
   await page.getByRole('button', { name: 'Ask again' }).click();
-  await expect(page.getByRole('region', { name: 'Answers' })).toContainText(/top scorer with|no runs|not/i, { timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Answers' })).toContainText(/top scorer|level at the top|nobody/i, { timeout: 15_000 });
 });
 
 test('an email that is already taken: the fan is told why and gets in with the first password', async ({ page }) => {
