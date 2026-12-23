@@ -22,6 +22,7 @@ const { values } = parseArgs({
     hold: { type: 'string', default: '25' }, // seconds of measuring per step
     'fans-with-login': { type: 'string', default: '20' },
     'joins-per-second': { type: 'string', default: '100' },
+    'must-hold': { type: 'string', default: '0' }, // the pipeline fails when fewer fans pass
     pid: { type: 'string' }, // of the server, to show its memory and processor time
   },
 });
@@ -35,6 +36,7 @@ type Message = { type: string; seq: number; ts: string; batRuns: number; extra: 
 const agent = new http.Agent({ keepAlive: true, maxSockets: 100 });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let measuring = false;
+let waiting = 0; // requests without an answer yet
 let ballMs: number[] = [];
 let requestMs: number[] = [];
 let failures = new Map<string, number>();
@@ -42,8 +44,10 @@ const failed = (what: string) => failures.set(what, (failures.get(what) ?? 0) + 
 
 function call(fan: Fan, path: string, body?: unknown): Promise<{ status: number; json: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const started = Date.now();
+  waiting += 1;
   return new Promise((resolve) => {
     const done = (status: number, text: string) => {
+      waiting -= 1;
       if (measuring) requestMs.push(Date.now() - started);
       resolve({ status, json: status < 500 && text ? JSON.parse(text) : null });
     };
@@ -138,7 +142,9 @@ async function main() {
       void join(fan);
       await wait(1000 / Number(values['joins-per-second']));
     }
-    await wait(4000);
+    // Everybody has arrived and has their page: only then the normal match is measured.
+    for (let i = 0; i < 120 && (waiting > 0 || fans.some((f) => !f.live)); i += 1) await wait(500);
+    const arrivalErrors = [...failures];
 
     ballMs = [];
     requestMs = [];
@@ -167,6 +173,8 @@ async function main() {
     const three = (list: number[], p: number) => `${percentile(list, 0.5)} / ${percentile(list, p)} / ${percentile(list, 1)} ms`;
     lines.push(`| ${target} | ${ballMs.length} | ${three(ballMs, 0.99)} | ${requestMs.length} | ${three(requestMs, 0.95)} | ${wrong} | ${errors} | ${use} | ${ok ? 'pass' : 'too much'} |`);
     console.log(lines.at(-1), errors ? [...failures].slice(0, 5) : '');
+    // Also as a note on the page of the run, which can be read without logging in.
+    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=${target} fans::${lines.at(-1)} arriving: ${JSON.stringify(arrivalErrors.slice(0, 4))} all: ${JSON.stringify([...failures].slice(0, 4))}`);
     if (!ok) break;
     passed = target;
   }
@@ -175,7 +183,7 @@ async function main() {
   const report = `${lines.join('\n')}\n\nHighest step that passed: **${passed} fans at the same time**.\n`;
   console.log(`\n${report}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Fans on one server\n${report}`);
-  process.exit(passed > 0 ? 0 : 1);
+  process.exit(passed >= Number(values['must-hold']) ? 0 : 1);
 }
 
 void main();

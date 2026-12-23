@@ -104,7 +104,7 @@ jobs:
         run: npx tsx test/load/ws-load.ts --clients 50 --duration 30 --reconnect
         working-directory: apps/server
       - name: Fans that behave like the real app
-        run: npx tsx test/load/capacity.ts --steps 100,300 --hold 20
+        run: npx tsx test/load/capacity.ts --steps 100,300 --hold 20 --must-hold 300
         working-directory: apps/server
       - name: Attacks
         run: npm run test:attack -w apps/server
