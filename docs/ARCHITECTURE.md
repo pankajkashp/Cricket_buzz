@@ -64,6 +64,25 @@ flowchart LR
 ```
 Commentary (`ai/commentary.ts`) and the innings summary (`modules/summary/`) follow the same rule: facts in, checked text out, template if the check fails.
 
+## Data model
+```mermaid
+erDiagram
+  Match ||--o{ Game : "plays, one after the other"
+  Game ||--|{ Innings : "has 1 or 2"
+  Innings ||--o{ Ball : "contains"
+  Ball ||--o| Commentary : "is described by"
+  Innings ||--o| InningsSummary : "ends with"
+  User ||--o{ Prediction : "makes"
+  Game ||--o{ Prediction : "is predicted in"
+  User ||--o{ ChatMessage : "writes"
+  Match ||--o{ ChatMessage : "has"
+```
+- `Match` is the endless demo match and holds `lastSeq`. Each loop of it is a new `Game`, and `seq` keeps counting across games.
+- `Ball` is unique by (`matchId`, `seq`): the order is safe and "everything after seq" is one index read.
+- `Prediction` is unique by (`userId`, `gameId`, `innings`, `over`): one pick per fan and over, even with two taps at once.
+
+All tables, indexes and the reasons for them: [DATABASE.md](DATABASE.md).
+
 ## Modules
 | Folder in `apps/server/src` | Job |
 |---|---|

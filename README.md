@@ -29,8 +29,8 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 
 How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
 
-## Requirements → code → tests
-Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
+## Feature status
+Every requirement with its code and its tests. Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 
 | | Requirement | Status | Code | Tests |
 |---|---|---|---|---|
@@ -84,6 +84,16 @@ npm run dev                 # http://localhost:4000/api/matches
 
 `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` run the checks. The tests need a second database, `krikbuzz_test`.
 
+Every setting is explained in [`apps/server/.env.example`](apps/server/.env.example). The AI keys are optional: without them commentary and answers
+come from templates and chat uses the word filter only.
+
+## Test logins
+| Role | How |
+|---|---|
+| Visitor | Score, feed, scorecard and leaderboard need no login |
+| Fan | Open **Sign in** on the live link and create an account there. Any email works, no confirmation mail is sent |
+| Admin | Nobody can sign up as admin. The account comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the database is seeded. The live password is not written here because this repository is public. On your own machine you choose both in `.env` |
+
 ## Pipeline
 Every push runs the tests, a search for secrets and unsafe libraries, a code scan, and the running app with contract, browser, load and attack tests.
 Render deploys only when everything is green. [How it works](docs/DEPLOYMENT.md)
@@ -94,6 +104,22 @@ Render deploys only when everything is green. [How it works](docs/DEPLOYMENT.md)
 - An email address is not verified.
 - "Ask the match" takes each question on its own: "and his sixes?" gets the question which player is meant.
 - Speech recognition and push depend on the browser. On an iPhone push needs the installed app, and voice may not work inside it.
+
+## AI usage log
+**Claude Code** (Anthropic) was used through the whole project. It wrote most of the code, the tests and the documentation, ran the tests and made the
+commits. Mayank gave the plan and the prompts for each phase, made the decisions, set up the hosting and the keys, and tried the app on a phone.
+
+| Day | What the AI did | What Mayank decided or found |
+|---|---|---|
+| 21 Dec | Reviewed the plan, design proposals, project setup, database schema | Free hosting only, light and dark theme; turned down the first fonts and blue colours as looking AI-made |
+| 22 Dec | Cricket rules, simulator, REST API, WebSocket replay, predictions, each with tests | Old balls are deleted after a while, accounts stay |
+| 23 Dec | Chat, commentary, "Ask the match", web app, alerts, voice, offline mode, deployment files, security review, load and attack tests, pipeline | Score visible without login, highlighted headings. Found on the phone: the second question got no answer, voice stopped, the sign up error was unclear |
+| 24 Dec | Check against the submission list, this log, the data model in the architecture document | Sent the submission list |
+
+Guidance files for the AI: the `frontend-design`, `ui-ux-pro-max` and `karpathy-guidelines` skills.
+
+Inside the app, **Groq** and **Gemini** write commentary and innings summaries, understand questions and check chat messages. Our code checks what
+they write before a fan sees it ([how](docs/ARCHITECTURE.md#the-ai-only-gets-facts)).
 
 ## Documentation
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
