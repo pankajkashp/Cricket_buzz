@@ -61,6 +61,7 @@ describe('applyBall', () => {
         // Always right at once, even on a wicket or at the end of an over:
         const { runs, wickets, overs, runRate, required, rrr, partnership } = truth;
         expect(mine).toMatchObject({ runs, wickets, overs, runRate, required, rrr, partnership });
+        expect(shown.game!.firstSideWins).toBe(scorecardView(engine).firstSideWins);
         if (needsResync(before, ball)) {
           shown = snapshot(engine, seq, shown.game!.thisOver); // the page now loads GET /state
         } else {

@@ -30,6 +30,17 @@ test('sign up, predict the next over, see the pick waiting', async ({ page }) =>
   await expect(page.getByText('Waiting for the over').first()).toBeVisible();
 });
 
+test('the chance to win, the turning points and the share text', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: (data: ShareData) => void ((window as unknown as { shared: ShareData }).shared = data) }));
+  await page.goto('/match/demo');
+  await expect(page.getByRole('heading', { name: 'How the match swung' })).toBeVisible();
+  await expect(page.getByText(/^[A-Z]{3} \d+%, [A-Z]{3} \d+%$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Share' }).click();
+  const shared = await page.evaluate(() => (window as unknown as { shared: ShareData }).shared);
+  expect(shared.text).toMatch(/\d+-\d+ \(\d+\.\d\) v .+\. (Chance to win: .+%\.|.+ won by .+\.|Match tied\.)/);
+  expect(shared.url).toMatch(/\/match\/demo$/);
+});
+
 test('send a chat message; an abusive one stays in the field', async ({ page }) => {
   await signUp(page);
   await openTab(page, 'Chat');

@@ -11,6 +11,8 @@ import { OpenOver } from '../components/PredictPanel';
 import { RollingNumber } from '../components/RollingNumber';
 import { nextBall, shownInnings } from '../components/Scoreboard';
 import { ErrorState } from '../components/states';
+import { SwingChart } from '../components/SwingChart';
+import { WinBar } from '../components/WinBar';
 import { DEMO_MATCH } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useChat } from '../lib/queries';
@@ -45,6 +47,11 @@ function Board({ state }: { state: MatchState }) {
         </span>
       </p>
       <p className="mt-4 font-display text-[clamp(24px,3vw,38px)] font-extrabold italic leading-none">{line}</p>
+      {!game.result && (
+        <div className="mt-5 max-w-[640px]">
+          <WinBar game={game} onTeam />
+        </div>
+      )}
     </div>
   );
 }
@@ -124,6 +131,8 @@ export function HomePage() {
           <ConnectionBar />
         </div>
 
+        <SwingChart matchId={DEMO_MATCH} wide />
+
         <div className="grid gap-10 lg:grid-cols-3 lg:gap-12">
           <Preview title="Call it" to={`${page}/predict`} link="See the leaderboard">
             <OpenOver matchId={DEMO_MATCH} />
@@ -132,7 +141,7 @@ export function HomePage() {
             <LatestMessages />
           </Preview>
           <Preview title="Ask the match" to={`${page}/ask`} link="Ask a question">
-            <p>Who is the top scorer? What came off the last 5 overs? When did the wickets fall?</p>
+            <p>Who will win? Who is the top scorer? What came off the last 5 overs?</p>
             <p className="text-muted">Answers come from the balls that were bowled, nothing else.</p>
           </Preview>
         </div>

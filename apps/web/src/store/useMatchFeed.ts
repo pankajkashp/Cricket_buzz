@@ -79,7 +79,11 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
           store.addBalls([ball]);
           saveLastScore(); // after every ball: the connection can go at any moment
           if (before && needsResync(before, ball)) resync();
-          if (ball.events.overEnd || ball.events.inningsEnd) void queries.invalidateQueries({ queryKey: keys.overs(matchId) });
+          if (ball.events.overEnd || ball.events.inningsEnd) {
+            void queries.invalidateQueries({ queryKey: keys.overs(matchId) });
+            // The line grows by itself; only the turning points need the server, and they can wait a random moment.
+            setTimeout(() => void queries.invalidateQueries({ queryKey: keys.swing(matchId) }), Math.random() * 3000);
+          }
         },
         onMessage(msg) {
           if (msg.type === 'commentary') store.addCommentary([msg as unknown as CommentaryLine]);
@@ -101,7 +105,7 @@ export function useMatchFeed(matchId: string): { error: ApiError | null; retry: 
           caughtUpTimer = setTimeout(() => set({ caughtUp: null }), CAUGHT_UP_MS);
           resync();
           // Chat, results and ranks that were sent while we were away.
-          for (const key of [keys.chat, keys.predictions, keys.leaderboard, keys.overs, keys.summaries])
+          for (const key of [keys.chat, keys.predictions, keys.leaderboard, keys.overs, keys.summaries, keys.swing])
             void queries.invalidateQueries({ queryKey: key(matchId) });
         },
       });

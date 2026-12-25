@@ -7,6 +7,8 @@ import { useMatch } from '../store/match';
 import { BallChip, labelOf } from './BallChip';
 import { EmptyState } from './states';
 import { SummaryCard } from './SummaryCard';
+import { ShareScore } from './ShareScore';
+import { SwingChart } from './SwingChart';
 import { WicketAlerts } from './WicketAlerts';
 
 function FeedRow({ ball, text }: { ball: BallDTO; text: string | undefined }) {
@@ -128,8 +130,11 @@ export function Feed({ matchId }: { matchId: string }) {
       <h2 id="feed-title" className="heading heading-block mb-2 lg:sr-only">
         Ball by ball
       </h2>
-      <div className="mb-2">
-        <WicketAlerts />
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <WicketAlerts />
+        </div>
+        <ShareScore matchId={matchId} />
       </div>
       <NewBalls lastSeq={balls.at(-1)!.seq} />
       <ol className="divide-y divide-line">
@@ -140,6 +145,9 @@ export function Feed({ matchId }: { matchId: string }) {
             <FeedRow key={ball.seq} ball={ball} text={commentary[ball.seq]} />
           ))}
       </ol>
+      <div className="mt-6">
+        <SwingChart matchId={matchId} />
+      </div>
       {latestSummary && (
         <div className="mt-6">
           <SummaryCard item={latestSummary} />

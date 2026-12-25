@@ -244,6 +244,22 @@
     color: var(--color-white);
   }
 
+  /* Chance to win: the bar of the two sides, and the numbered marks on the line of the match */
+  .win-side {
+    transition: width 400ms ease-out;
+  }
+  .swing-mark {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: var(--text);
+    color: var(--bg);
+    font: 800 14px/1 var(--font-display);
+  }
+
   /* The pitch: 1 s for the shot and its result, then 1.4 s run-up. Together a little less than the 2.5 s between balls. */
   .pitch {
     position: relative;

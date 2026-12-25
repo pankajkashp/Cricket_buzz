@@ -90,6 +90,7 @@ export function applyBall(state: MatchState, ball: BallDTO): MatchState {
     innings,
     thisOver: overAfter(game.thisOver, ball),
     result: ball.result ?? game.result,
+    firstSideWins: ball.firstSideWins,
     status: events.gameEnd ? 'COMPLETED' : game.status,
   };
   return { ...state, lastSeq: ball.seq, game: after };

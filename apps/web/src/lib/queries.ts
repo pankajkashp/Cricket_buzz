@@ -1,7 +1,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { api, type ApiError } from './api';
 import { useAuth } from './auth';
-import type { ChatMessage, FeedMessage, Leaderboard, OverTotal, Prediction, InningsSummary } from './types';
+import type { ChatMessage, FeedMessage, Leaderboard, OverTotal, Prediction, InningsSummary, Swing } from './types';
 
 /** What we ask the server for, and how socket messages update those answers without asking again. */
 
@@ -14,6 +14,7 @@ export const keys = {
   chat: (matchId: string) => ['chat', matchId],
   overs: (matchId: string) => ['overs', matchId],
   summaries: (matchId: string) => ['summaries', matchId],
+  swing: (matchId: string) => ['swing', matchId],
 };
 
 export function useLeaderboard(matchId: string) {
@@ -46,6 +47,10 @@ export function useOvers(matchId: string) {
     queryKey: keys.overs(matchId),
     queryFn: () => api<{ overs: OverTotal[] }>(`/matches/${matchId}/overs`).then((r) => r.overs),
   });
+}
+
+export function useSwing(matchId: string) {
+  return useQuery<Swing, ApiError>({ queryKey: keys.swing(matchId), queryFn: () => api(`/matches/${matchId}/swing`) });
 }
 
 export function useSummaries(matchId: string) {

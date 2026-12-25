@@ -7,6 +7,7 @@ import { LiveTag } from './LiveTag';
 import { Pitch } from './Pitch';
 import { OverStrip } from './OverStrip';
 import { RollingNumber } from './RollingNumber';
+import { WinBar } from './WinBar';
 
 const BALLS_PER_INNINGS = 120;
 
@@ -156,6 +157,7 @@ export function Scoreboard({ state }: { state: MatchState }) {
           <p className="border-t border-line px-3 py-3 font-semibold">{game.result}. The next game starts in a moment.</p>
         ) : (
           <>
+            <WinBar game={game} />
             <Ticker inn={inn} />
             <AtTheCrease inn={inn} />
           </>

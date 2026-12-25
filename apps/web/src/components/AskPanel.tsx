@@ -8,6 +8,8 @@ import { retryAfter } from './ChatPanel';
 
 const EXAMPLES = [
   'Who is the top scorer?',
+  'Who will win?',
+  'What was the turning point?',
   'Who has the best bowling figures?',
   'What is the required run rate?',
   'How many runs came in the last 5 overs?',

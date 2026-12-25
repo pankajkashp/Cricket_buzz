@@ -31,6 +31,10 @@ export type Rank = { rank: number; userId: string; name: string; points: number;
 export type Leaderboard = { leaderboard: Rank[]; me?: Rank | null };
 export type ChatMessage = { id: string; text: string; createdAt: string; user: { id: string; name: string } };
 export type OverTotal = { innings: number; over: number; runs: number; wickets: number; boundary: boolean };
+/** The answer of GET /api/matches/:id/swing. `change` > 0 helped the side that batted first. */
+export type SwingPoint = { seq: number; innings: number; legalBalls: number; firstSideWins: number };
+export type Moment = { seq: number; change: number; innings: number; over: string; text: string };
+export type Swing = { gameId: string | null; points: SwingPoint[]; moments: Moment[] };
 export type Answer = { answer: string; intent: string; evidence: { seq: number; over: string; text: string }[] };
 
 /** What the AI (or our template) wrote about a finished innings. Every highlight comes with the balls that prove it. */
