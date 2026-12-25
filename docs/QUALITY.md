@@ -247,3 +247,23 @@ and the silent iPhone were not reproduced on a real phone.
 
 Every text of the app and its messages was read and the repository was spell-checked. Fixed: the picture of a shared link had no full address, so chat apps
 could not load it; "Needed rate" is now "Req. rate", as on every cricket scoreboard.
+
+## Chance to win, 26 Dec
+
+6,245 whole games were simulated. Every 5 overs the calculated chance of the side that batted first was written down and compared with the result.
+
+| Said (average) | Balls looked at | Really won |
+|---|---|---|
+| 3.3 % | 4,896 | 3.8 % |
+| 15.1 % | 3,057 | 14.4 % |
+| 25.2 % | 3,609 | 23.9 % |
+| 35.0 % | 4,856 | 34.0 % |
+| 44.9 % | 5,441 | 43.7 % |
+| 52.2 % | 11,368 | 51.8 % |
+| 64.8 % | 4,415 | 63.7 % |
+| 74.8 % | 3,764 | 74.2 % |
+| 84.8 % | 3,226 | 83.7 % |
+| 96.5 % | 5,176 | 96.9 % |
+
+The largest difference is 1.3 points. A smaller version with 600 games runs with every push.
+After this change 382 server, 31 web unit and 74 browser tests passed.

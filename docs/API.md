@@ -15,6 +15,7 @@ Errors always look like `{ "error": { "code": "…", "message": "…" } }`.
 | `GET /api/matches/:id/state` | | 200 full scorecard, `lastSeq`, `predictionWindow` | 404 |
 | `GET /api/matches/:id/balls?since=<seq>` | | 200 `{ balls }`, every ball after `since`. `limit` (at most 5000) gives one page; then use `hasMore` and `nextSince` | 404 |
 | `GET /api/matches/:id/overs` | | 200 `{ overs }`, runs and wickets per over | 404 |
+| `GET /api/matches/:id/swing` | | 200 `{ gameId, points, moments }`: the chance of the side that batted first after every ball (0 to 1), and the 3 balls that changed it most | 404 |
 | `GET /api/matches/:id/commentary?since=<seq>` | | 200 `{ commentary }` | 404 |
 | `GET /api/matches/:id/summaries` | | 200 `{ summaries }`, each with 3 highlights | 404 |
 | `POST /api/matches/:id/predictions` `{ innings, over, bucket }` | yes | 201 `{ prediction }` | 401, 404, 409 `PREDICTION_LOCKED`, `ALREADY_PREDICTED`, `GAME_NOT_LIVE` |

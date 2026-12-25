@@ -128,7 +128,24 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
   get a correct template line.
 - **What if the AI is down?** Commentary uses the template. Ask recognises common questions by keywords and answers from the
   same queries. The numbers are always right; only the wording is plainer. `modules/ask/classify.ts`
-- **Which question is refused?** Everything outside the list: weather, predictions, real players, other matches.
+- **Which question is refused?** Everything outside the list: weather, real players, other matches, what a player will do next.
+  "Who will win?" gets "Nobody can know" plus the calculated chance.
+
+## Chance to win
+- **Where does the percentage come from? An AI?** No. The simulator bowls with fixed odds per phase (`cricket/outcome.ts`). `outcomesOf` lists
+  everything one ball can do with its chance, and `cricket/winChance.ts` follows those odds to every possible end of the match.
+- **How does it go through all possible matches?** It does not. It starts at the end: no ball left means won, lost or tied. With one ball left the
+  chance is the average over all results of that ball, each looked up in the table for no ball left. So every state is calculated once: 121 balls x 11
+  wickets x 301 runs. This is called dynamic programming.
+- **Why two tables?** In a chase only the runs still needed count. In the first innings there is no target yet: when that innings ends, the
+  chance is 1 minus the chance of a chase that starts with all 120 balls.
+- **How do you know it is right?** A test plays 600 whole games and compares: sides that are given 70 to 90 % must win about that often. A longer run
+  is in QUALITY.md. Other tests check the certain cases, such as target reached or one run short.
+- **What does it not know?** Who bowls the next overs (it takes an average bowler) and whether the next ball is a free hit. And it is right for our
+  simulated league only: a real league would need odds measured from its own balls.
+- **What does it cost the server?** One lookup per ball, sent inside the ball itself. `/swing` is read from the database once per ball at most and shared by
+  all fans (`sharedAnswer`). The browser adds the live balls to the line by itself. `lib/swing.ts`
+- **What is a turning point?** The ball after which the chance moved most, at least 5 points. `turningPoints`
 
 ## Web app
 - **How does the browser never miss or repeat a ball?** One rule: apply a ball only if its `seq` is `lastSeq + 1`. Smaller means

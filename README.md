@@ -13,9 +13,10 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 
 ## What a fan can do
 - **Watch:** score, over by over chips, full scorecard and a feed with a line of commentary for every ball. No login needed.
+- **See who is ahead:** the chance to win after every ball, a graph of the whole match and the balls that turned it. Calculated by our own code, not by an AI.
 - **Predict:** pick the runs of the next over before it starts. 10 points for the right range, 3 for the one next to it, live leaderboard.
 - **Chat:** with every fan of the match. A word filter and an AI keep abuse out, in English, Hindi and Hinglish.
-- **Ask the match:** type or speak a question such as "who is the top scorer?", "last wicket kaise gira?" or "kitne over bache hai?".
+- **Ask the match:** type or speak a question such as "who is the top scorer?", "kaun jeetega?" or "kitne over bache hai?".
   The numbers come from our database, never from the AI. What the data cannot answer is refused.
 - **Install it:** the app opens from the home screen, shows the last score without internet and can alert on wickets.
 
@@ -24,7 +25,8 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 |---|---|
 | 50 fans on the live link, 45 s | 899 deliveries, 0 missing, 0 repeated, slowest 275 ms |
 | Fans who use the whole page at the same time | 100 on a server as small as the free plan, 8000 on a laptop ([details](docs/SCALING.md)) |
-| Automated tests | 367 server, 26 web, 72 browser, 13 contract, 21 attacks |
+| Chance to win, checked on 6,245 simulated games | sides given 70 to 80 % (74.8 on average) won 74.2 % of the time |
+| Automated tests | 382 server, 31 web, 74 browser, 13 contract, 21 attacks |
 | Lighthouse, live match page on a phone profile | 99 performance, 100 accessibility, 100 best practices, 100 SEO |
 
 How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
@@ -41,6 +43,7 @@ Every requirement with its code and its tests. Code paths are under `apps/server
 | M5 | Fan chat, rate limit, moderation | done | `modules/chat/`, `lib/slidingWindow.ts`, `ai/` | `unit/chat.filter`, `unit/slidingWindow`, `unit/ai`, `integration/chat`, `live/moderation-eval.ts` |
 | M6 | AI commentary, "Ask the match" | done | `ai/commentary.ts`, `ai/worker.ts`, `modules/ask/` | `unit/commentary`, `unit/ask`, `integration/commentary`, `integration/ask`, `live/ask-smoke.ts` |
 | M7 | Mobile web app | done | [apps/web](apps/web/src), [design](docs/DESIGN.md) | [browser tests](apps/web/e2e/fan.spec.ts), [socket](apps/web/test/matchSocket.test.ts), [scoreboard](apps/web/test/applyBall.test.ts), [serving](apps/server/test/unit/web.test.ts) |
+| Extra | Chance to win, turning points, share the score | done | `cricket/winChance.ts`, [SwingChart.tsx](apps/web/src/components/SwingChart.tsx) | `unit/winChance`, `integration/matches`, [line](apps/web/test/swing.test.ts), [browser](apps/web/e2e/fan.spec.ts) |
 | G1 | Two servers, one match | done, shown locally (the free host runs one) | `realtime/bus.ts`, `simulator/persist.ts` | `integration/multi-instance`, `load/scale.ts` |
 | G2 | Innings summary with 3 highlights | done | `modules/summary/` | `unit/summary`, `integration/summary` |
 | Bonus | Installable, last score offline | done | [sw.js](apps/web/src/sw.js) | [offline](apps/web/e2e/offline.spec.ts) |
@@ -116,6 +119,7 @@ the keys, and tested the app on a phone. The AI tool was **Claude Code**, used f
 | 23 Dec | Chat, commentary, "Ask the match", web app, alerts, voice, offline mode, deployment files, security review, load and attack tests, pipeline | Score visible without login, highlighted headings. Found on the phone: the second question got no answer, voice stopped, the sign up error was unclear |
 | 24 Dec | Check against the submission list, this log, the data model in the architecture document | Sent the submission list |
 | 25 Dec | Went through the live site on four phone sizes; score on one line on small phones, two voice fixes for Android and iPhone | Asked to look for what is left |
+| 26 Dec | Compared the app with large cricket apps; chance to win, turning points, share button | Asked what a funded startup would have that this app lacks |
 
 Guidance files for the AI: the `frontend-design`, `ui-ux-pro-max` and `karpathy-guidelines` skills.
 

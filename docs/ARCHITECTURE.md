@@ -62,6 +62,9 @@ flowchart LR
   v -- yes --> a[Answer]
   v -- no --> t2["Our own sentence is the answer"]
 ```
+The chance to win (`cricket/winChance.ts`) uses no AI at all. It takes the odds the simulator bowls with, starts at the last ball and works back
+to the first, and keeps every answer in two tables. They are built once at the start (about 70 ms on a laptop); after that a ball costs one lookup.
+
 Commentary (`ai/commentary.ts`) and the innings summary (`modules/summary/`) follow the same rule: facts in, checked text out, template if the check fails.
 
 ## Data model

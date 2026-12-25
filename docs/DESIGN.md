@@ -70,6 +70,8 @@ The strip header shows the bowler and the over's running total; the feed shows a
 
 **Team identity:** each fictional team has one tint from the seed data, used as the ground of the score itself (scorebug and the home page board, white text, contrast-checked) and as a 3 px bar elsewhere. So the page changes colour with the batting side.
 
+**Chance to win and "How the match swung":** the one place where both team tints stand side by side. The names and percentages are always written next to them, because two tints can look alike. On the graph the side that batted first is above the 50 % line, the other one below; the line itself is `--text`, and the turning points are numbered marks that repeat in the list.
+
 ### Themes
 - Default **Auto** follows `prefers-color-scheme`; a 3-way control (Auto · Day · Night) overrides it and is saved in `localStorage` (`kb-theme`).
 - An inline script in `index.html` sets `data-theme` on `<html>` **before first paint** (no flash). `color-scheme` is set per theme. Two `<meta name="theme-color">` tags with `media` queries, updated on override.
