@@ -40,7 +40,7 @@ describe('hostile input never causes a 500', () => {
   });
 
   it('signup accepts Hindi names', async () => {
-    const res = await request(app).post('/api/auth/signup').send({ email: 'h@example.com', password: 'strong-pass-1', name: 'मयंक' });
+    const res = await request(app).post('/api/auth/signup').send({ email: 'h@example.com', password: 'strong-pass-1', name: 'पंकज' });
     expect(res.status).toBe(201);
   });
 });

@@ -10,7 +10,7 @@ describe('normalise', () => {
     ['f\u200Bu\u200Bck', 'fuck'],
     ['ｆｕｃｋ', 'fuck'],
     ['154-3 after 16.4', '154 3 after 16 4'],
-    ['मयंक शानदार', 'मयंक शानदार'],
+    ['पंकज शानदार', 'पंकज शानदार'],
   ])('%s → %s', (input, output) => {
     expect(normalise(input)).toBe(output);
   });
