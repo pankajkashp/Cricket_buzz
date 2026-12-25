@@ -1,5 +1,6 @@
 import { BALLS_PER_OVER, MAX_LEGAL_BALLS } from '../../cricket/engine';
 import type { GameState } from '../../cricket/types';
+import { firstSideWins, turningPoints } from '../../cricket/winChance';
 import { templateLine } from '../../ai/commentary';
 import { prisma } from '../../lib/prisma';
 import { loadBallsBySeqs } from '../matches/balls';
@@ -16,6 +17,7 @@ export type Result = { text: string; facts: Record<string, string | number>; evi
 type Ball = {
   seq: number; innings: number; over: number; overEnd: boolean; strikerId: string; bowlerId: string;
   batRuns: number; totalRuns: number; isWicket: boolean; wicketType: string | null; extraType: string | null;
+  scoreRuns: number; scoreWickets: number; scoreLegalBalls: number;
 };
 export type Context = {
   view: ReturnType<typeof scorecardView>;
@@ -39,6 +41,7 @@ export async function loadContext(matchId: string): Promise<Context | null> {
       select: {
         seq: true, innings: true, over: true, overEnd: true, strikerId: true, bowlerId: true,
         batRuns: true, totalRuns: true, isWicket: true, wicketType: true, extraType: true,
+        scoreRuns: true, scoreWickets: true, scoreLegalBalls: true,
       },
     }),
     prisma.game.findFirst({ where: { matchId, number: game.number - 1 }, select: { result: true } }),
@@ -108,6 +111,9 @@ function chase(c: Context): { need: number; ballsLeft: number; rate: number; tea
   }
   return { need: inn.required, ballsLeft: MAX_LEGAL_BALLS - inn.legalBalls, rate: inn.rrr, team: c.teamName(inn.battingTeamId) };
 }
+
+/** Chances are shown in whole percent, and nothing is certain before the last ball. */
+const percentOf = (chance: number) => Math.min(99, Math.max(1, Math.round(chance * 100)));
 
 type Query = (c: Context, q: Question) => Result;
 type PlayerQuery = (c: Context, player: Player) => Result;
@@ -284,6 +290,34 @@ const QUERIES: Partial<Record<Intent, Query>> = {
       `${team} got ${plural(total, 'extra run')}: wides ${wides}, no-balls ${noBalls}, byes ${byes}, leg byes ${legByes}.`,
       { team, total, wides, noBalls, byes, legByes },
       seqs(c.balls.filter((b) => b.innings === inn.number && b.extraType)),
+    );
+  },
+  WIN_CHANCE: (c) => {
+    if (c.view.status === 'COMPLETED') return exactly(`This game is over: ${c.view.result}.`, { result: c.view.result ?? '' });
+    const first = percentOf(c.view.firstSideWins);
+    const sides = c.view.innings.length > 1 ? c.view.innings.map((i) => i.battingTeamId) : [current(c).battingTeamId, current(c).bowlingTeamId];
+    const [a, b] = sides.map(c.teamName) as [string, string];
+    return exactly(
+      `Nobody can know who will win. Going by the runs, balls and wickets left, ${a} have a ${first}% chance and ${b} ${100 - first}%.`,
+      { [a]: first, [b]: 100 - first },
+    );
+  },
+  TURNING_POINT: (c) => {
+    const target = c.view.innings[1]?.target ?? null;
+    const chances = c.balls.map((b) => ({
+      ...b,
+      firstSideWins: firstSideWins({ innings: b.innings, runs: b.scoreRuns, wickets: b.scoreWickets, legalBalls: b.scoreLegalBalls, target }),
+    }));
+    const [turn] = turningPoints(chances, 1);
+    if (!turn) return exactly('No single ball has changed this game much yet.');
+    const inn = c.view.innings[turn.innings - 1]!;
+    const team = c.teamName((turn.change > 0) === (turn.innings === 1) ? inn.battingTeamId : inn.bowlingTeamId);
+    const points = Math.round(Math.abs(turn.change) * 100);
+    const over = `${turn.over}.${turn.scoreLegalBalls - turn.over * BALLS_PER_OVER}`;
+    return exactly(
+      `The biggest turn so far was ball ${over} of innings ${turn.innings}: it raised the chance of ${team} to win by ${plural(points, 'point')} out of 100.`,
+      { team, ball: over, innings: turn.innings, points },
+      [turn.seq],
     );
   },
   MATCH_RESULT: (c) => {

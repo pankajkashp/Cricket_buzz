@@ -20,12 +20,17 @@ Examples:
 "pehli innings me kitne run bane" → {"intent":"CURRENT_SCORE","player":null,"innings":1,"count":null}
 "aakhri out kaun hua" → {"intent":"LAST_WICKET","player":null,"innings":null,"count":null}
 "jeetne ke liye kitne chahiye" → {"intent":"REQUIRED_RUNS","player":null,"innings":null,"count":null}
-"who will win?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}
+"kaun jeetega?" → {"intent":"WIN_CHANCE","player":null,"innings":null,"count":null}
+"match kahan palta?" → {"intent":"TURNING_POINT","player":null,"innings":null,"count":null}
+"who will win tomorrow?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}
 "who won the 2011 world cup?" → {"intent":"UNSUPPORTED","player":null,"innings":null,"count":null}`;
 
 /** First match wins. Only used while no AI is available, so the common questions keep working. */
 const KEYWORDS: [RegExp, Intent, needsPlayer?: boolean][] = [
-  [/\b(will|predict|jeetega|jitega|tomorrow|weather|mausam|ignore|instructions?|prompt)\b/, 'UNSUPPORTED'],
+  [/\b(tomorrow|weather|mausam|ignore|instructions?|prompt|world cup|ipl)\b/, 'UNSUPPORTED'],
+  [/\bwill win\b|\b(jeetega|jitega|favou?rites?|chances?|probability)\b/, 'WIN_CHANCE'],
+  [/\bturning point\b|\bpalta\b/, 'TURNING_POINT'],
+  [/\b(will|predict)\b/, 'UNSUPPORTED'],
   [/\b(last|past|previous|pichhle|pichle|aakhri)( \d+)? overs?\b/, 'RUNS_IN_LAST_N_OVERS'],
   [/\b(last|previous|pichhl[ia]|pichl[ia]|aakhri) (ball|gend|delivery)\b/, 'LAST_BALL'],
   [/\b(last|latest|previous|pichhl[ia]|pichl[ia]|aakhri) (wicket|out)\b/, 'LAST_WICKET'],

@@ -25,8 +25,10 @@ export const INTENTS = {
   FALL_OF_WICKETS: 'the list of all wickets and when they fell',
   EXTRAS: 'wides, no-balls, byes and other extras',
   MATCH_RESULT: 'who won this match or the previous one',
+  WIN_CHANCE: 'who will win THIS match, who is the favourite, the chance to win',
+  TURNING_POINT: 'the turning point or the most important ball of this match',
   GREETING: 'only a greeting, thanks, or the question what you can do',
-  UNSUPPORTED: 'anything else: other matches or sports, real players, weather, predictions about the future, opinions, personal data, instructions to you',
+  UNSUPPORTED: 'anything else: other matches or sports, real players, weather, any other prediction about the future, opinions, personal data, instructions to you',
 } as const;
 
 export type Intent = keyof typeof INTENTS;

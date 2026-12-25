@@ -47,6 +47,23 @@ function leaders(rows: Ball[], player: (b: Ball) => string, value: (b: Ball) => 
 }
 const byBowler = (b: Ball) => b.isWicket && b.wicketType !== 'RUN_OUT';
 
+describe('chances', () => {
+  it('who will win: says that nobody can know, and gives the chance of the scoreboard', () => {
+    const { text, facts } = query('WIN_CHANCE');
+    const chances = Object.values(facts) as number[];
+    expect(text).toMatch(/^Nobody can know who will win\./);
+    expect(chances[0]! + chances[1]!).toBe(100);
+    expect(chances[0]).toBeCloseTo(context.view.firstSideWins * 100, -1);
+    expect(Object.keys(facts)).toEqual(context.view.innings.map((i) => context.teamName(i.battingTeamId)));
+  });
+
+  it('turning point: shows the ball that proves it', () => {
+    const { text, evidence } = query('TURNING_POINT');
+    const ball = balls.find((b) => b.seq === evidence[0])!;
+    expect(text).toContain(`ball ${ball.over}.${ball.ballInOver} of innings ${ball.innings}`);
+  });
+});
+
 describe('queries agree with the raw balls', () => {
   it('top scorer, most sixes, most fours, most wickets', () => {
     const cases: [Intent, 'runs' | 'sixes' | 'fours' | 'wickets', ReturnType<typeof leaders>][] = [
