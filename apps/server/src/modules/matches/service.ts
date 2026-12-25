@@ -1,9 +1,11 @@
 import { currentInnings } from '../../cricket/engine';
 import { ballLabel, oversText } from '../../cricket/scorecard';
 import type { GameState } from '../../cricket/types';
+import { firstSideWins, turningPoints } from '../../cricket/winChance';
 import { notFound } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { loadBalls } from './balls';
+import { templateLine } from '../../ai/commentary';
+import { loadBalls, loadBallsBySeqs } from './balls';
 import { displayOver, scorecardView } from './scorecardView';
 
 const teamSelect = { id: true, name: true, shortName: true, colour: true } as const;
@@ -154,4 +156,33 @@ export async function getOvers(id: string): Promise<OverTotal[]> {
            BOOL_OR("batRuns" IN (4, 6)) AS boundary
     FROM "Ball" WHERE "gameId" = ${currentGameId}
     GROUP BY innings, "over" ORDER BY innings, "over"`;
+}
+
+const TURNING_POINTS = 3;
+
+/** How the chance to win moved over the current game: one point per ball, and the 3 balls that changed it most. */
+export async function getSwing(id: string) {
+  const { currentGameId } = await getMatchOr404(id);
+  if (!currentGameId) return { gameId: null, points: [], moments: [] };
+  const rows = await prisma.ball.findMany({
+    where: { gameId: currentGameId },
+    orderBy: { seq: 'asc' },
+    select: { seq: true, innings: true, scoreRuns: true, scoreWickets: true, scoreLegalBalls: true, inningsRow: { select: { target: true } } },
+  });
+  const points = rows.map((b) => ({
+    seq: b.seq,
+    innings: b.innings,
+    legalBalls: b.scoreLegalBalls,
+    firstSideWins: firstSideWins({ innings: b.innings, runs: b.scoreRuns, wickets: b.scoreWickets, legalBalls: b.scoreLegalBalls, target: b.inningsRow.target }),
+  }));
+  const turns = turningPoints(points, TURNING_POINTS);
+  const balls = new Map((await loadBallsBySeqs(id, turns.map((t) => t.seq))).map((b) => [b.seq, b]));
+  return {
+    gameId: currentGameId,
+    points,
+    moments: turns.map(({ seq, change }) => {
+      const ball = balls.get(seq)!;
+      return { seq, change, innings: ball.innings, over: `${ball.over}.${ball.ballInOver}`, text: templateLine(ball) };
+    }),
+  };
 }

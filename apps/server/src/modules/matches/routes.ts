@@ -9,11 +9,12 @@ import { requireAuth, requireRole } from '../../middleware/auth';
 import { getSummaries } from '../summary/service';
 import type { SimulatorLoop } from '../../simulator/loop';
 import { BallsQuery, CommentaryQuery, MatchParams, SimulateBody } from './schemas';
-import { getBallsSince, getCommentarySince, getMatch, getMatchOr404, getMatchState, getOvers, listMatches, matchVersion, streamBallsSince } from './service';
+import { getBallsSince, getCommentarySince, getMatch, getMatchOr404, getMatchState, getOvers, getSwing, listMatches, matchVersion, streamBallsSince } from './service';
 
-/** The two answers that every open page loads again after an over. */
+/** The answers that every open page loads again after an over. */
 const stateText = sharedAnswer(matchVersion, getMatchState);
 const oversText = sharedAnswer(matchVersion, async (id) => ({ overs: await getOvers(id) }));
+const swingText = sharedAnswer(matchVersion, getSwing);
 
 export function matchesRouter(simulator: SimulatorLoop) {
   const router = Router();
@@ -48,6 +49,12 @@ export function matchesRouter(simulator: SimulatorLoop) {
   router.get('/:id/overs', async (req, res) => {
     const { id } = MatchParams.parse(req.params);
     res.type('json').send(await oversText(id));
+  });
+
+  // The chance to win after every ball, and the 3 balls that moved it most.
+  router.get('/:id/swing', async (req, res) => {
+    const { id } = MatchParams.parse(req.params);
+    res.type('json').send(await swingText(id));
   });
 
   router.get('/:id/summaries', async (req, res) => {

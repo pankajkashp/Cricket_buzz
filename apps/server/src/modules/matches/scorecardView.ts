@@ -2,6 +2,7 @@ import { BALLS_PER_OVER, currentInnings, playerOf } from '../../cricket/engine';
 import { predictionWindow } from '../../cricket/predictionWindow';
 import { economy, oversText, requiredRunRate, requiredRuns, runRate, strikeRate } from '../../cricket/scorecard';
 import type { GameState, InningsState } from '../../cricket/types';
+import { firstSideWins } from '../../cricket/winChance';
 
 /** Turns one innings of the engine snapshot into display-ready cards (names, overs text, rates). */
 function inningsView(state: GameState, inn: InningsState) {
@@ -59,13 +60,15 @@ export function displayOver(state: GameState): { innings: number; over: number }
 }
 
 export function scorecardView(state: GameState) {
+  const now = currentInnings(state);
   return {
     status: state.status,
     result: state.result,
     battingFirstId: state.battingFirstId,
-    currentInnings: currentInnings(state).number,
+    currentInnings: now.number,
     freeHit: state.freeHit,
     innings: state.innings.map((inn) => inningsView(state, inn)),
     predictionWindow: predictionWindow(state),
+    firstSideWins: firstSideWins({ ...now, innings: now.number }),
   };
 }

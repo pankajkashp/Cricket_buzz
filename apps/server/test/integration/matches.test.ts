@@ -125,6 +125,22 @@ it('GET /:id/overs adds up to the score of each innings', async () => {
   expect((await request(app).get('/api/matches/none/overs')).status).toBe(404);
 });
 
+it('GET /:id/swing has one point per ball, ends at the chance of the scoreboard, and names the 3 biggest turns', async () => {
+  await stepN(150);
+  const { points, moments, gameId } = (await request(app).get('/api/matches/demo/swing')).body;
+  const { game } = (await request(app).get('/api/matches/demo/state')).body;
+  const { balls } = (await request(app).get('/api/matches/demo/balls')).body;
+  expect(gameId).toBe(game.id);
+  expect(points.map((p: { seq: number }) => p.seq)).toEqual(balls.map((b: { seq: number }) => b.seq));
+  expect(points.map((p: { firstSideWins: number }) => p.firstSideWins)).toEqual(balls.map((b: { firstSideWins: number }) => b.firstSideWins));
+  expect(points.at(-1).firstSideWins).toBe(game.firstSideWins);
+
+  const moves = points.map((p: { firstSideWins: number }, i: number) => Math.abs(p.firstSideWins - (points[i - 1]?.firstSideWins ?? 0.5)));
+  expect(moments).toHaveLength(3);
+  expect(Math.abs(moments[0].change)).toBeCloseTo(Math.max(...moves), 6);
+  expect((await request(app).get('/api/matches/none/swing')).status).toBe(404);
+});
+
 describe('POST /api/matches/:id/simulate', () => {
   it('no token 401, fan 403, admin 200', async () => {
     const anon = await request(app).post('/api/matches/demo/simulate');

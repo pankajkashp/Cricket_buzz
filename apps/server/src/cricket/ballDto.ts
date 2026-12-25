@@ -1,5 +1,6 @@
 import { oversText, requiredRunRate, requiredRuns, runRate } from './scorecard';
 import type { ExtraType, WicketType } from './types';
+import { firstSideWins } from './winChance';
 
 /** The stored fields of one ball (a Prisma Ball row fits this type) plus its innings target and game result. */
 export type BallRecord = {
@@ -72,6 +73,8 @@ export function toBallDTO(b: BallRecord, nameOf: (playerId: string) => string) {
     },
     events: { overEnd: b.overEnd, inningsEnd: b.inningsEnd, gameEnd: b.gameEnd },
     result: b.gameEnd ? b.result : null,
+    /** Chance (0 to 1) after this ball that the side that batted first wins. */
+    firstSideWins: firstSideWins({ innings: b.innings, runs: b.scoreRuns, wickets: b.scoreWickets, legalBalls: b.scoreLegalBalls, target: b.target }),
     ts: b.createdAt.toISOString(),
   };
 }
