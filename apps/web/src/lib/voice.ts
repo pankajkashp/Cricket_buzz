@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
+import { joinPieces } from './transcript';
 
 /** The Web Speech API is not in the TypeScript library. Only the parts that we use. */
 type Recognition = {
@@ -94,7 +95,7 @@ export function useVoice(lang: VoiceLang, onText: (text: string) => void, onDone
     };
     recognition.onresult = ({ results }) => {
       if (ended) return;
-      heard = Array.from(results, (r) => r[0]!.transcript).join('');
+      heard = joinPieces(Array.from(results, (r) => r[0]!.transcript));
       onText(heard);
       stopAfter(SILENCE_MS);
     };
@@ -120,14 +121,19 @@ export const canSpeak = 'speechSynthesis' in window;
 /** "Read answers aloud". Off until the fan switches it on. */
 export const useReadAloud = create<{ on: boolean }>(() => ({ on: false }));
 
-export function setReadAloud(on: boolean): void {
-  useReadAloud.setState({ on });
-  if (!on) speechSynthesis.cancel();
-}
-
-export function readAloud(text: string): void {
-  if (!canSpeak || !useReadAloud.getState().on) return;
+function speak(text: string): void {
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = 'en-IN';
   speechSynthesis.speak(speech);
+}
+
+/** An iPhone stays silent until the page has spoken once during a tap. An answer comes later, so we speak right here. */
+export function setReadAloud(on: boolean): void {
+  useReadAloud.setState({ on });
+  speechSynthesis.cancel();
+  if (on) speak('Answers will be read aloud.');
+}
+
+export function readAloud(text: string): void {
+  if (canSpeak && useReadAloud.getState().on) speak(text);
 }
