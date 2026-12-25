@@ -45,7 +45,7 @@ Every requirement with its code and its tests. Code paths are under `apps/server
 | G2 | Innings summary with 3 highlights | done | `modules/summary/` | `unit/summary`, `integration/summary` |
 | Bonus | Installable, last score offline | done | [sw.js](apps/web/src/sw.js) | [offline](apps/web/e2e/offline.spec.ts) |
 | Bonus | Wicket alerts | done, received in desktop Chrome, not tried on a phone | `modules/push/` | `integration/push` |
-| Bonus | Voice questions, English and Hindi | done, tested with a replaced microphone | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
+| Bonus | Voice questions, English and Hindi | done, works on a phone | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
 
 ## How it works
 ```

@@ -259,7 +259,7 @@ const QUERIES: Partial<Record<Intent, Query>> = {
     if (leaders.length === 0) return exactly('No bowler has completed an over yet.');
     const { economy, overs, runs } = leaders[0]!;
     if (leaders.length > 1) return exactly(`${names(leaders)} share the best economy: ${economy} runs per over.`, { players: names(leaders), economy });
-    return say(`${names(leaders)} is the most economical bowler: ${economy} runs per over (${runs} runs in ${overs} overs).`, { bowler: names(leaders), economy, runs, overs });
+    return say(`${names(leaders)} is the most economical bowler: ${economy} runs per over (${plural(runs, 'run')} in ${overs} overs).`, { bowler: names(leaders), economy, runs, overs });
   },
   CURRENT_PARTNERSHIP: (c) => {
     const inn = current(c);

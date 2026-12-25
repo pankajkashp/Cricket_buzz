@@ -26,7 +26,7 @@ function Ticker({ inn }: { inn: Innings }) {
       <Figure label="Run rate" value={inn.runRate.toFixed(2)} />
       {chasing ? (
         <>
-          <Figure label="Needed rate" value={inn.rrr?.toFixed(2) ?? '–'} />
+          <Figure label="Req. rate" value={inn.rrr?.toFixed(2) ?? '–'} />
           <Figure label="To win" value={inn.complete ? '–' : `${inn.required} off ${BALLS_PER_INNINGS - inn.legalBalls}`} strong />
         </>
       ) : (

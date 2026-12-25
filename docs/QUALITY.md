@@ -216,7 +216,7 @@ Local production build with the real AI, questions and messages as fans write th
 | Chat, 30 messages | 4 judged wrong: two harmless cricket lines blocked, one insult and one call against a religion let through | fixed; the cases are in `test/live/moderation-eval.ts`, 16 of 16 correct |
 | Chat, 7 messages at once | 5 accepted, 2 answered 429 | |
 | Commentary, 16 kinds of balls | 14 lines accepted; 2 refused by the check and replaced by the template | |
-| Voice on a phone | listening could end without a question and without a message | the question is always sent or the reason is shown; not yet confirmed on a phone |
+| Voice on a phone | listening could end without a question and without a message | the question is always sent or the reason is shown; confirmed on a phone on 25 Dec |
 
 When both AI providers are over their free limit, chat has only the word filter, so an insult without a listed word can pass.
 
@@ -242,4 +242,8 @@ The live site was opened at 320, 360, 390 and 844 (sideways) pixels: no console 
 | Android phones are known to send a spoken sentence again and again, which doubled the words | `joinPieces` | unit test, browser test with a replaced microphone |
 | An iPhone may not read answers aloud, because they come after the tap | One sentence is spoken at the switch | browser test |
 
-The two voice problems come from reading the code and known browser behaviour. They were not seen or tried on a real phone.
+The two voice problems come from reading the code and known browser behaviour. Voice questions work on the phone they were tried on; the doubled words
+and the silent iPhone were not reproduced on a real phone.
+
+Every text of the app and its messages was read and the repository was spell-checked. Fixed: the picture of a shared link had no full address, so chat apps
+could not load it; "Needed rate" is now "Req. rate", as on every cricket scoreboard.
