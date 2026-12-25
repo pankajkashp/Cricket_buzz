@@ -106,10 +106,10 @@ Render deploys only when everything is green. [How it works](docs/DEPLOYMENT.md)
 - Speech recognition and push depend on the browser. On an iPhone push needs the installed app, and voice may not work inside it.
 
 ## AI usage log
-**Claude Code** (Anthropic) was used through the whole project. It wrote most of the code, the tests and the documentation, ran the tests and made the
-commits. Mayank gave the plan and the prompts for each phase, made the decisions, set up the hosting and the keys, and tried the app on a phone.
+Krikbuzz Live is Mayank's solo project, with one owner. Mayank made the plan and the prompts for each phase, took the decisions, set up the hosting and
+the keys, and tested the app on a phone. The AI tool was **Claude Code**, used for code, tests, documentation and commits.
 
-| Day | What the AI did | What Mayank decided or found |
+| Day | Built with Claude Code | Mayank's decisions and findings |
 |---|---|---|
 | 21 Dec | Reviewed the plan, design proposals, project setup, database schema | Free hosting only, light and dark theme; turned down the first fonts and blue colours as looking AI-made |
 | 22 Dec | Cricket rules, simulator, REST API, WebSocket replay, predictions, each with tests | Old balls are deleted after a while, accounts stay |
