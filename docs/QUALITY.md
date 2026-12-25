@@ -231,3 +231,15 @@ Two test accounts, 19 checks, all correct:
 - One prediction was accepted, a second one for the same over got 409, an unknown range 400. The over ended with 4 runs, so the pick 6-10 got 3 points, and the
   leaderboard showed them. Only the owner got the private result.
 - `simulate` answers 401 without a login and 403 for a fan. Not run on the live link: `simulate` as admin.
+
+## Small phones and voice, 25 Dec
+
+The live site was opened at 320, 360, 390 and 844 (sideways) pixels: no console errors, nothing wider than the screen. Found and fixed:
+
+| Problem | Fix | Checked with |
+|---|---|---|
+| At 320 pixels "121-3" broke into two lines | One line always, slightly smaller letters, fewer balls in the small score line | browser test with the longest score, 221-10 |
+| Android phones are known to send a spoken sentence again and again, which doubled the words | `joinPieces` | unit test, browser test with a replaced microphone |
+| An iPhone may not read answers aloud, because they come after the tap | One sentence is spoken at the switch | browser test |
+
+The two voice problems come from reading the code and known browser behaviour. They were not seen or tried on a real phone.

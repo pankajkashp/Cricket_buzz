@@ -157,3 +157,25 @@ for (const path of ['/', '/login', '/match/demo', '/match/demo/scorecard', '/mat
     });
   }
 }
+
+test('the score stays on one line on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/match/demo');
+  const score = page.locator('.score').first();
+  await expect(score).toBeVisible();
+  // The longest score there is, whatever the match shows right now.
+  const box = await score.evaluate((el) => {
+    el.textContent = '221-10';
+    return { height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize), page: document.documentElement.scrollWidth };
+  });
+  expect(box.height).toBeLessThan(box.font * 1.6);
+  expect(box.page).toBe(320);
+
+  await openTab(page, 'Scorecard');
+  const line = page.getByRole('region', { name: 'Score', exact: true });
+  await expect(score).toHaveCount(0); // the big card is gone, the small line is here
+  await expect(line).toBeVisible();
+  const height = await line.locator('p').first().evaluate((el) => ((el.textContent = 'GNG 221-10'), el.getBoundingClientRect().height));
+  expect(height).toBeLessThan(40);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

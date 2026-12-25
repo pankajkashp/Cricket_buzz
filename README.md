@@ -24,7 +24,7 @@ without missing one. Fans predict the runs of the next over and climb a live lea
 |---|---|
 | 50 fans on the live link, 45 s | 899 deliveries, 0 missing, 0 repeated, slowest 275 ms |
 | Fans who use the whole page at the same time | 100 on a server as small as the free plan, 8000 on a laptop ([details](docs/SCALING.md)) |
-| Automated tests | 367 server, 22 web, 66 browser, 13 contract, 21 attacks |
+| Automated tests | 367 server, 26 web, 72 browser, 13 contract, 21 attacks |
 | Lighthouse, live match page on a phone profile | 99 performance, 100 accessibility, 100 best practices, 100 SEO |
 
 How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
@@ -115,6 +115,7 @@ commits. Mayank gave the plan and the prompts for each phase, made the decisions
 | 22 Dec | Cricket rules, simulator, REST API, WebSocket replay, predictions, each with tests | Old balls are deleted after a while, accounts stay |
 | 23 Dec | Chat, commentary, "Ask the match", web app, alerts, voice, offline mode, deployment files, security review, load and attack tests, pipeline | Score visible without login, highlighted headings. Found on the phone: the second question got no answer, voice stopped, the sign up error was unclear |
 | 24 Dec | Check against the submission list, this log, the data model in the architecture document | Sent the submission list |
+| 25 Dec | Went through the live site on four phone sizes; score on one line on small phones, two voice fixes for Android and iPhone | Asked to look for what is left |
 
 Guidance files for the AI: the `frontend-design`, `ui-ux-pro-max` and `karpathy-guidelines` skills.
 

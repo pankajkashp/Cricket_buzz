@@ -93,11 +93,12 @@ export function CompactScore({ state }: { state: MatchState }) {
   const { game, inn, team } = shownInnings(state);
   return (
     <section aria-label="Score" className="sticky top-0 z-20 -mx-3 flex h-16 items-center gap-3 border-b border-line bg-surface px-4">
-      <p className="font-display text-[26px] font-extrabold italic leading-none tabular-nums">
+      <p className="whitespace-nowrap font-display text-[26px] font-extrabold italic leading-none tabular-nums">
         {team.shortName} {inn.runs}-{inn.wickets}
       </p>
       <p className="font-display font-bold tabular-nums text-muted">{inn.overs}</p>
-      <div className="ml-auto flex gap-1">
+      {/* The smallest phones have room for the last three balls only. */}
+      <div className="ml-auto flex gap-1 max-[359px]:[&>*:nth-last-child(n+4)]:hidden">
         {game.thisOver?.balls.slice(-5).map((b) => (
           <BallChip key={b.seq} label={b.label} size="small" />
         ))}
@@ -134,11 +135,12 @@ export function Scoreboard({ state }: { state: MatchState }) {
             <span className="font-display text-[26px] font-extrabold italic leading-none">{team.shortName}</span>
             <span className="text-[13px] leading-tight">v {other.shortName}</span>
           </div>
-          <p className="flex flex-1 items-baseline gap-2.5 px-2 pb-1 pt-1.5">
+          {/* On a narrow phone the overs may go under the score, but "121-3" itself never breaks. */}
+          <p className="flex flex-1 flex-wrap items-baseline gap-x-2.5 px-2 pb-1 pt-1.5">
             <span className="sr-only">
               {inn.runs} for {inn.wickets} after {inn.overs} overs
             </span>
-            <span className="score relative">
+            <span className="score relative whitespace-nowrap">
               <RollingNumber value={score} />
               {last?.wicket && last.seq === state.lastSeq && <span key={last.seq} aria-hidden className="wicket-sweep" />}
             </span>

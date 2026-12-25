@@ -201,6 +201,10 @@ question -> AI: intent + player -> our query -> facts + our answer -> AI: reword
 - **Why does the voice code have its own timer?** Phones do not follow the standard closely: some never mark a sentence as final, some mark every word
   as final, some never say that they stopped. So `useVoice` (`apps/web/src/lib/voice.ts`) sends the question once, when listening ends, and two seconds
   without a new word end it. If nothing was heard or the phone stopped the microphone, the fan reads why and what to do instead.
+- **What does `joinPieces` do?** Some Android phones send the whole sentence again with every piece: "who", "who is", "who is the". Simply joined that gives
+  "whowho iswho is the". A piece that begins with everything heard so far replaces it (`apps/web/src/lib/transcript.ts`).
+- **Why does "Read answers aloud" speak when it is switched on?** An iPhone lets a page speak only after it has spoken once during a tap. The answer comes
+  seconds after the tap, so we speak one sentence at the switch.
 - **Why does `/balls` stream?** The contract says every ball after `seq`. Two days of balls are about 40 MB, so the answer is read and sent 1000
   balls at a time, and the server never holds more than that per request.
 
