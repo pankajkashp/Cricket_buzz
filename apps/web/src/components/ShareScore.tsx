@@ -36,7 +36,9 @@ export function ShareScore({ matchId }: { matchId: string }) {
   }
   return (
     <button type="button" onClick={() => void share()} className="button button-quiet px-4">
-      <Share2 size={18} aria-hidden /> Share
+      <Share2 size={18} aria-hidden />
+      {/* The smallest phones have room for the icon only. */}
+      <span className="max-[359px]:sr-only">Share</span>
     </button>
   );
 }
