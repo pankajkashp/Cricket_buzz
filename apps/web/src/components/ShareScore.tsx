@@ -4,7 +4,7 @@ import type { Game } from '../lib/types';
 import { useMatch } from '../store/match';
 import { showToast } from '../store/toast';
 
-/** "Konkan Tides 121-3 (14.2) v Deccan Comets. Chance to win: KON 63%, DEC 37%." */
+/** "Mumbai Tides 121-3 (14.2) v Hyderabad Comets. Chance to win: MUM 63%, HYD 37%." */
 export function shareText(game: Game): string {
   const inn = game.innings.filter((i) => i.legalBalls > 0 || i.number === 1).at(-1)!;
   const team = game.teams.find((t) => t.id === inn.battingTeamId)!;

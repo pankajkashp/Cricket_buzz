@@ -186,7 +186,7 @@ test('the score stays on one line on a small phone', async ({ page }) => {
   const line = page.getByRole('region', { name: 'Score', exact: true });
   await expect(score).toHaveCount(0); // the big card is gone, the small line is here
   await expect(line).toBeVisible();
-  const height = await line.locator('p').first().evaluate((el) => ((el.textContent = 'GNG 221-10'), el.getBoundingClientRect().height));
+  const height = await line.locator('p').first().evaluate((el) => ((el.textContent = 'MUM 221-10'), el.getBoundingClientRect().height));
   expect(height).toBeLessThan(40);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

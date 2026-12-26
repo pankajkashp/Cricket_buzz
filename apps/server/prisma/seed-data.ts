@@ -1,6 +1,7 @@
 /**
  * Fictional franchises and players for the always-live demo match.
  * None of these are real cricketers. Order in each list = batting order.
+ * A name can change, an id never: stored games point to it. So the ids still carry the first names of the teams.
  */
 export type SeedPlayer = { name: string; role: 'BAT' | 'BOWL' | 'AR' | 'WK'; bowlingRating: number };
 export type SeedTeam = { id: string; name: string; shortName: string; colour: string; players: SeedPlayer[] };
@@ -16,8 +17,8 @@ const squad = (names: string[]): SeedPlayer[] => {
 export const TEAMS: SeedTeam[] = [
   {
     id: 'kon',
-    name: 'Konkan Tides',
-    shortName: 'KON',
+    name: 'Mumbai Tides',
+    shortName: 'MUM',
     colour: '#C2410C',
     players: squad([
       'Aarav Kulkarni', 'Neel Desai', 'Ishaan Patwardhan', 'Rohan Sawant', 'Kabir Naik',
@@ -26,8 +27,8 @@ export const TEAMS: SeedTeam[] = [
   },
   {
     id: 'dec',
-    name: 'Deccan Comets',
-    shortName: 'DEC',
+    name: 'Hyderabad Comets',
+    shortName: 'HYD',
     colour: '#0F766E',
     players: squad([
       'Arjun Vemula', 'Karthik Nallapati', 'Sai Teja Gandham', 'Vivek Sundaram', 'Pranav Kodali',
@@ -36,8 +37,8 @@ export const TEAMS: SeedTeam[] = [
   },
   {
     id: 'thr',
-    name: 'Thar Falcons',
-    shortName: 'THR',
+    name: 'Jaipur Falcons',
+    shortName: 'JAI',
     colour: '#A16207',
     players: squad([
       'Devendra Rathore', 'Kunal Shekhawat', 'Manav Bhati', 'Lakshya Chundawat', 'Hardik Solanki',
@@ -46,8 +47,8 @@ export const TEAMS: SeedTeam[] = [
   },
   {
     id: 'gng',
-    name: 'Ganga Strikers',
-    shortName: 'GNG',
+    name: 'Varanasi Strikers',
+    shortName: 'VAR',
     colour: '#7E22CE',
     players: squad([
       'Anirudh Tripathi', 'Shashank Upadhyay', 'Aditya Rai', 'Kartikeya Mishra', 'Utkarsh Dwivedi',
