@@ -84,7 +84,7 @@ erDiagram
 - `Ball` is unique by (`matchId`, `seq`): the order is safe and "everything after seq" is one index read.
 - `Prediction` is unique by (`userId`, `gameId`, `innings`, `over`): one pick per fan and over, even with two taps at once.
 
-All tables, indexes and the reasons for them: [DATABASE.md](DATABASE.md).
+All tables, indexes and the reasons for them: [DATABASE.md](docs/DATABASE.md).
 
 ## Modules
 | Folder in `apps/server/src` | Job |

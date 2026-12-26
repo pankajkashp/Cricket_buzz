@@ -28,7 +28,7 @@ Where the brief can be read in more than one way, this is what we chose.
     So one request covers the balls of 10 seconds (`COMMENTARY_BATCH_MS`), only while a fan is connected, on a model of its own.
     Every other ball gets the factual template line at once. A refused line is not asked again: the next batch is a better use of a request.
 16. **Ask is open without login**, limited to 10 questions a minute per user or IP, because the required contract does not mention a token.
-17. **Who bowls when two servers run** → whoever takes the database lock first; no leader and no leader lock (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+17. **Who bowls when two servers run** → whoever takes the database lock first; no leader and no leader lock (see [ARCHITECTURE.md](../ARCHITECTURE.md)).
 18. **Innings summary** → written when an innings ends, at most 60 words and exactly 3 highlights chosen from a list that our code counted.
 19. **Offline** → the last score this device saw, marked "Not live" with its time. Predict, chat and Ask are switched off until the connection is back.
 20. **Email verification** → none: signup must return a token at once, and a free mail service would be one more thing that can fail.

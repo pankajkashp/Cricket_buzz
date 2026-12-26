@@ -4,7 +4,7 @@
 
 A real-time cricket match centre by Pankaj. Every ball reaches every fan within a second, and a fan who loses the network misses none.
 
-**[Open the live match](https://krikbuzz-live-wdc8.onrender.com)** · **[Watch the 2-minute demo](demo/krikbuzz-live-demo.mp4)** · [Architecture](docs/ARCHITECTURE.md) · [Walkthrough](docs/WALKTHROUGH.md)
+**[Open the live match](https://krikbuzz-live-wdc8.onrender.com)** · **[Watch the 2-minute demo](demo/krikbuzz-live-demo.mp4)** · [Architecture](ARCHITECTURE.md) · [Walkthrough](docs/WALKTHROUGH.md)
 
 | Laptop | Phone |
 |---|---|
@@ -122,8 +122,8 @@ Krikbuzz Live is Pankaj's solo project. Pankaj planned the phases, wrote the pro
 | 25 Dec | Tried voice on the phone, asked for a check of all texts | Small-phone and voice fixes |
 | 26 Dec | What would a funded startup have that is missing here? City names for the teams, honest capacity numbers, a demo video | Chance to win, turning points, share button, video, shorter README |
 
-Inside the app, **Groq** (with **Gemini** as second choice) writes commentary, understands questions and checks chat. Our code checks what it writes ([how](docs/ARCHITECTURE.md#the-ai-only-gets-facts)).
+Inside the app, **Groq** (with **Gemini** as second choice) writes commentary, understands questions and checks chat. Our code checks what it writes ([how](ARCHITECTURE.md#the-ai-only-gets-facts)).
 
 ## Documentation
-[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
+[Architecture](ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·
 [Measured quality](docs/QUALITY.md) · [Scaling](docs/SCALING.md) · [Security review](docs/SECURITY_REVIEW.md) · [Deployment](docs/DEPLOYMENT.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Design](docs/DESIGN.md)
