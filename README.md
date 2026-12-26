@@ -2,37 +2,27 @@
 
 [![CI](https://github.com/pankajkashp/Cricket_buzz/actions/workflows/ci.yml/badge.svg)](https://github.com/pankajkashp/Cricket_buzz/actions/workflows/ci.yml)
 
-A real-time cricket match centre: every ball reaches every fan within a second, and a fan who loses the network catches up
-without missing one. Fans predict the runs of the next over and climb a live leaderboard.
+A real-time cricket match centre by Pankaj. Every ball reaches every fan within a second, and a fan who loses the network misses none.
 
-**Live: https://krikbuzz-live-wdc8.onrender.com** The demo match never stops: one ball every 2.5 seconds.
+**[Open the live match](https://krikbuzz-live-wdc8.onrender.com)** · **[Watch the 2-minute demo](demo/krikbuzz-live-demo.mp4)** · [Architecture](docs/ARCHITECTURE.md) · [Walkthrough](docs/WALKTHROUGH.md)
 
 | Laptop | Phone |
 |---|---|
-| ![The live match on a laptop](docs/images/laptop.png) | ![The live match on a phone](docs/images/phone.png) |
+| ![The live match on a laptop](demo/screenshots/laptop-match.png) | ![The live match on a phone](demo/screenshots/phone-match.png) |
 
-## What a fan can do
-- **Watch:** score, over by over chips, full scorecard and a feed with a line of commentary for every ball. No login needed.
-- **See who is ahead:** the chance to win after every ball, a graph of the whole match and the balls that turned it. Calculated by our own code, not by an AI.
-- **Predict:** pick the runs of the next over before it starts. 10 points for the right range, 3 for the one next to it, live leaderboard.
-- **Chat:** with every fan of the match. A word filter and an AI keep abuse out, in English, Hindi and Hinglish.
-- **Ask the match:** type or speak a question such as "who is the top scorer?", "kaun jeetega?" or "kitne over bache hai?".
-  The numbers come from our database, never from the AI. What the data cannot answer is refused.
-- **Install it:** the app opens from the home screen, shows the last score without internet and can alert on wickets.
+## Highlights
+- **No ball is lost.** Reconnect after a dead signal and the missed balls are replayed. 50 fans on the live site: 899 deliveries, 0 missing, 0 repeated, slowest 275 ms.
+- **Predict and climb.** Pick the runs of the next over before it starts; the leaderboard moves when the over ends.
+- **See who is ahead.** Chance to win after every ball and the balls that turned the match, calculated by our own code.
+- **An AI that cannot invent numbers.** "Ask the match" in English, Hindi or Hinglish, typed or spoken. The numbers come from the database; what the data cannot answer is refused.
+- **Safe fan chat.** A word filter and an AI check every message first.
+- **Works like an app.** Installs on the phone, shows the last score offline, can alert on wickets.
+- **Tested.** 382 server, 31 web and 74 browser tests, plus contract, load and attack tests on every push. Lighthouse on a phone profile: 99 / 100 / 100 / 100.
 
-## Measured
-| | Result |
-|---|---|
-| 50 fans on the live link, 45 s | 899 deliveries, 0 missing, 0 repeated, slowest 275 ms |
-| Fans who use the whole page at the same time | 100 on a server as small as the free plan, 8000 on a laptop ([details](docs/SCALING.md)) |
-| Chance to win, checked on 6,245 simulated games | sides given 70 to 80 % (74.8 on average) won 74.2 % of the time |
-| Automated tests | 382 server, 31 web, 74 browser, 13 contract, 21 attacks |
-| Lighthouse, live match page on a phone profile | 99 performance, 100 accessibility, 100 best practices, 100 SEO |
-
-How each number was measured: [docs/QUALITY.md](docs/QUALITY.md).
+More pictures: [demo/screenshots](demo/screenshots). The video shows a laptop and a phone side by side, recorded on a local copy with the same code as the live site.
 
 ## Feature status
-Every requirement with its code and its tests. Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
+Code paths are under `apps/server/src/`, tests under `apps/server/test/`.
 
 | | Requirement | Status | Code | Tests |
 |---|---|---|---|---|
@@ -44,10 +34,10 @@ Every requirement with its code and its tests. Code paths are under `apps/server
 | M6 | AI commentary, "Ask the match" | done | `ai/commentary.ts`, `ai/worker.ts`, `modules/ask/` | `unit/commentary`, `unit/ask`, `integration/commentary`, `integration/ask`, `live/ask-smoke.ts` |
 | M7 | Mobile web app | done | [apps/web](apps/web/src), [design](docs/DESIGN.md) | [browser tests](apps/web/e2e/fan.spec.ts), [socket](apps/web/test/matchSocket.test.ts), [scoreboard](apps/web/test/applyBall.test.ts), [serving](apps/server/test/unit/web.test.ts) |
 | Extra | Chance to win, turning points, share the score | done | `cricket/winChance.ts`, [SwingChart.tsx](apps/web/src/components/SwingChart.tsx) | `unit/winChance`, `integration/matches`, [line](apps/web/test/swing.test.ts), [browser](apps/web/e2e/fan.spec.ts) |
-| G1 | Two servers, one match | done, shown locally (the free host runs one) | `realtime/bus.ts`, `simulator/persist.ts` | `integration/multi-instance`, `load/scale.ts` |
+| G1 | Two servers, one match | done, verified locally; the live site runs one server | `realtime/bus.ts`, `simulator/persist.ts` | `integration/multi-instance`, `load/scale.ts` |
 | G2 | Innings summary with 3 highlights | done | `modules/summary/` | `unit/summary`, `integration/summary` |
 | Bonus | Installable, last score offline | done | [sw.js](apps/web/src/sw.js) | [offline](apps/web/e2e/offline.spec.ts) |
-| Bonus | Wicket alerts | done, received in desktop Chrome, not tried on a phone | `modules/push/` | `integration/push` |
+| Bonus | Wicket alerts | done, received in desktop Chrome, on a phone not tried yet | `modules/push/` | `integration/push` |
 | Bonus | Voice questions, English and Hindi | done, works on a phone | [voice.ts](apps/web/src/lib/voice.ts) | [voice](apps/web/e2e/voice.spec.ts) |
 
 ## How it works
@@ -61,17 +51,39 @@ event bus ──▶ WebSocket hub ──▶ every fan    (Redis links several in
 ```
 The ball is always sent first. Everything slower runs behind it and cannot delay the feed.
 
-## Folders
-```
-apps/server/src    cricket (rules) · simulator · realtime (WebSocket) · modules (auth, matches, predictions, chat, ask, summary, push) · ai
-apps/server/test   unit · integration · contract · attack · load · live (checks with the real AI)
-apps/web/src       pages · components · store · lib · sw.js (offline and alerts)
-docs               architecture, API, database, decisions, measured results, walkthrough
-```
+## Engineering decisions
+| Problem | Decision | Why |
+|---|---|---|
+| A fan comes back after a dead signal | Every ball has a number (`seq`), given in the same transaction that stores it. The browser asks for everything after its last one | The database is the truth, so a crash or a lost message cannot create a gap |
+| A slow AI could delay the score | Store, send, and only then commentary, points and clean-up | The feed never waits for anything outside |
+| An AI invents statistics | It picks a question type from a fixed list; our own query calculates. A sentence with an unknown number or name is thrown away | The AI never sees the database and cannot change a number |
+| Two picks for one over, or a late pick | A unique key in the database, and one lock shared by picks and balls | Correct even if two requests arrive in the same millisecond |
+| Hundreds of fans load the scorecard after an over | One database read answers all of them | It was the first thing to break in the load test |
+| Two servers bowl the same match | Whoever takes the database lock bowls; no leader | If one dies, the other bowls the next ball |
 
-## Stack
-Node, TypeScript, Express 5, `ws`, Prisma with Postgres, Redis (optional), Zod. React 19, Vite, Tailwind, Zustand, TanStack Query. Groq with Gemini as
-second choice. Vitest, Playwright. Everything runs on free plans: Render and Supabase, both in Singapore.
+All decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Capacity, honestly
+| Where | Fans on the whole page at once | What it says |
+|---|---|---|
+| Copy with the limits of the free plan (0.1 processor, 512 MB) | 100 passed, 200 did not | **The number to expect from the live site** |
+| One laptop, server and fans on the same machine | 8000 passed | A **local load test** of the code, not the capacity of the live site |
+| Live site | 50 open sockets, nothing missing | Measured for real, but not pushed to its limit |
+
+**Servers:** the live site runs **one** server, because the free plan has one. Two servers on one match, with one of them killed, were verified **locally** only.
+Method and all numbers: [docs/SCALING.md](docs/SCALING.md), [docs/QUALITY.md](docs/QUALITY.md).
+
+## Test logins
+| Role | How |
+|---|---|
+| Visitor | Score, feed, scorecard and leaderboard need no login |
+| Fan | Open **Sign in** on the live link and create an account there. Any email works, no confirmation mail is sent |
+| Admin | Nobody can sign up as admin. The account comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the database is seeded. The live password is not written here because this repository is public. On your own machine you choose both in `.env` |
+
+## Stack and pipeline
+Node, TypeScript, Express 5, `ws`, Prisma with Postgres, Redis (optional), Zod. React 19, Vite, Tailwind, Zustand, TanStack Query. Groq and Gemini.
+Everything runs on free plans: Render and Supabase, both in Singapore. Every push runs all tests, a search for secrets and a code scan; Render deploys
+only when everything is green ([how](docs/DEPLOYMENT.md)).
 
 ## Run it locally
 Node 22+, Postgres 16, Redis 7 (optional).
@@ -90,41 +102,27 @@ npm run dev                 # http://localhost:4000/api/matches
 Every setting is explained in [`apps/server/.env.example`](apps/server/.env.example). The AI keys are optional: without them commentary and answers
 come from templates and chat uses the word filter only.
 
-## Test logins
-| Role | How |
-|---|---|
-| Visitor | Score, feed, scorecard and leaderboard need no login |
-| Fan | Open **Sign in** on the live link and create an account there. Any email works, no confirmation mail is sent |
-| Admin | Nobody can sign up as admin. The account comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the database is seeded. The live password is not written here because this repository is public. On your own machine you choose both in `.env` |
-
-## Pipeline
-Every push runs the tests, a search for secrets and unsafe libraries, a code scan, and the running app with contract, browser, load and attack tests.
-Render deploys only when everything is green. [How it works](docs/DEPLOYMENT.md)
-
 ## Known limits
-- One free server: a restart closes all sockets; the browsers reconnect and replay. The free plan is small: about 100 active fans, measured on a copy with the same limits.
+- One free server: a restart closes all sockets; the browsers reconnect and replay.
 - The free AI quota is 100 requests a day per model. After that commentary and answers come from templates: right, but plainer.
 - An email address is not verified.
+- Wicket alerts were received in desktop Chrome; on a phone they are not tried yet. On an iPhone they need the installed app.
 - "Ask the match" takes each question on its own: "and his sixes?" gets the question which player is meant.
-- Speech recognition and push depend on the browser. On an iPhone push needs the installed app, and voice may not work inside it.
 
 ## AI usage log
-Krikbuzz Live is Pankaj's solo project, with one owner. Pankaj made the plan and the prompts for each phase, took the decisions, set up the hosting and
-the keys, and tested the app on a phone. The AI tool was **Claude Code**, used for code, tests, documentation and commits.
+Krikbuzz Live is Pankaj's solo project. Pankaj planned the phases, wrote the prompts, took the decisions, set up the hosting and tested on a real phone.
+**Claude Code** was the AI tool for code, tests, documentation and commits, one phase at a time.
 
-| Day | Built with Claude Code | Pankaj's decisions and findings |
+| Day | Pankaj's decisions and findings | Done with AI |
 |---|---|---|
-| 21 Dec | Reviewed the plan, design proposals, project setup, database schema | Free hosting only, light and dark theme; turned down the first fonts and blue colours as looking AI-made |
-| 22 Dec | Cricket rules, simulator, REST API, WebSocket replay, predictions, each with tests | Old balls are deleted after a while, accounts stay |
-| 23 Dec | Chat, commentary, "Ask the match", web app, alerts, voice, offline mode, deployment files, security review, load and attack tests, pipeline | Score visible without login, highlighted headings. Found on the phone: the second question got no answer, voice stopped, the sign up error was unclear |
-| 24 Dec | Check against the submission list, this log, the data model in the architecture document | Sent the submission list |
-| 25 Dec | Went through the live site on four phone sizes; score on one line on small phones, two voice fixes for Android and iPhone | Asked to look for what is left |
-| 26 Dec | Compared the app with large cricket apps; chance to win, turning points, share button | Asked what a funded startup would have that this app lacks |
+| 21 Dec | Free hosting only; light and dark theme; turned down the first fonts and blue colours | Plan review, design proposals, project setup, database schema |
+| 22 Dec | Old balls are deleted after a while, accounts stay | Cricket rules, simulator, API, replay, predictions, with tests |
+| 23 Dec | Score visible without login. Found on the phone: second question got no answer, voice stopped, unclear sign up error | Chat, commentary, Ask, web app, alerts, voice, offline mode, security review, load tests, pipeline |
+| 24 Dec | Went through the submission list | Check against the list, data model document |
+| 25 Dec | Tried voice on the phone, asked for a check of all texts | Small-phone and voice fixes |
+| 26 Dec | What would a funded startup have that is missing here? City names for the teams, honest capacity numbers, a demo video | Chance to win, turning points, share button, video, shorter README |
 
-Guidance files for the AI: the `frontend-design`, `ui-ux-pro-max` and `karpathy-guidelines` skills.
-
-Inside the app, **Groq** and **Gemini** write commentary and innings summaries, understand questions and check chat messages. Our code checks what
-they write before a fan sees it ([how](docs/ARCHITECTURE.md#the-ai-only-gets-facts)).
+Inside the app, **Groq** (with **Gemini** as second choice) writes commentary, understands questions and checks chat. Our code checks what it writes ([how](docs/ARCHITECTURE.md#the-ai-only-gets-facts)).
 
 ## Documentation
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) ·

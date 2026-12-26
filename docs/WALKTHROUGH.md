@@ -1,6 +1,19 @@
 # Walkthrough notes
 Short answers with the file that proves each one. Server paths are under `apps/server/src/`.
 
+## Plan for the 20 minutes
+Have open: the live site on laptop and phone, the repository, this file. If the internet fails, play `demo/krikbuzz-live-demo.mp4`.
+
+| Minute | Show | Say |
+|---|---|---|
+| 0 to 2 | Live site | The two-minute pitch below |
+| 2 to 4 | Phone: airplane mode for 10 seconds, then off | The bar says offline, then "caught up". `seq` and replay |
+| 4 to 6 | A pick on the phone, the leaderboard on the laptop | Points when the over ends; one pick per over by a unique key |
+| 6 to 8 | Ask "kaun jeetega?" and "will it rain?" | One answer is calculated, the other refused. The AI never makes a number |
+| 8 to 14 | Code: files 1 to 10 of the guided tour | One ball from the simulator to the screen |
+| 14 to 17 | The three announced questions | Draw the replay picture; use the measured numbers |
+| 17 to 20 | [SCALING.md](SCALING.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | What is limited: one free server, about 100 active fans, no email check. Two servers and 8000 fans are local tests |
+
 ## Two-minute pitch
 Krikbuzz Live is a live cricket match centre. Our own simulator bowls a ball every 2.5 seconds, for ever, so there is always a match to watch.
 
